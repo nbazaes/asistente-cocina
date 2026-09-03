@@ -180,6 +180,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
   const [input, setInput] = useState('');
   const [attachedImage, setAttachedImage] = useState<{ uri: string; dataUri: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [modalRecipe, setModalRecipe] = useState<ImportedRecipeData | null>(null);
   const [modalUrl, setModalUrl] = useState<string | undefined>(undefined);
@@ -365,6 +366,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
     setInput('');
     setAttachedImage(null);
     setLoading(true);
+    setRetrying(false);
 
     const history: ChatMessage[] = [];
 
@@ -390,7 +392,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
     });
 
     try {
-      const response = await sendMessage(history);
+      const response = await sendMessage(history, () => setRetrying(true));
       const aiMsg: Message = {
         id: Date.now().toString() + 'a',
         role: 'assistant',
@@ -400,15 +402,20 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
       setMessages((prev) => [...prev, aiMsg]);
       await persistTurn(userMsg, aiMsg);
     } catch (e) {
+      const status = (e as { status?: number }).status;
       const errMsg: Message = {
         id: Date.now().toString() + 'e',
         role: 'assistant',
-        content: `Error: ${(e as Error).message}`,
+        content:
+          status === 429
+            ? 'El servidor está saturado. He intentado varias veces; espera un momento e inténtalo de nuevo.'
+            : `Error: ${(e as Error).message}`,
       };
       setMessages((prev) => [...prev, errMsg]);
       await persistTurn(userMsg, errMsg);
     } finally {
       setLoading(false);
+      setRetrying(false);
     }
   }, [input, loading, messages, apiKey, recipeContext, attachedImage, persistTurn]);
 
@@ -708,7 +715,9 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
       {loading && (
         <View style={styles.loadingRow}>
           <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={styles.loadingText}>Pensando...</Text>
+          <Text style={styles.loadingText}>
+            {retrying ? 'El servidor está ocupado, reintentando...' : 'Pensando...'}
+          </Text>
         </View>
       )}
 

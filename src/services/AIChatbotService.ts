@@ -1,4 +1,4 @@
-import OpenAI from 'openai';
+import OpenAI, { APIError } from 'openai';
 import { getProvider } from './AIProviderConfig';
 import type { AIProvider } from './AIProviderConfig';
 import { webSearchService } from './WebSearchService';
@@ -294,7 +294,56 @@ async function executeToolCall(
   }
 }
 
-export async function sendMessage(messages: ChatMessage[]): Promise<AIResponse> {
+const RETRYABLE_STATUSES = new Set([408, 429, 502, 503]);
+const MAX_RETRY_ATTEMPTS = 5;
+const MAX_RETRY_WAIT_MS = 60_000;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function retryDelayMs(error: APIError, attempt: number): number {
+  const retryAfter = error.headers?.get('retry-after');
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (!Number.isNaN(seconds) && seconds > 0) {
+      return Math.min(seconds * 1000, MAX_RETRY_WAIT_MS);
+    }
+  }
+  const base = Math.min(1000 * 2 ** attempt, MAX_RETRY_WAIT_MS);
+  const jitter = 0.7 + Math.random() * 0.6;
+  return Math.min(base * jitter, MAX_RETRY_WAIT_MS);
+}
+
+async function createWithRetry(
+  params: OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming,
+  onRetry?: () => void,
+): Promise<OpenAI.Chat.Completions.ChatCompletion> {
+  if (!client) {
+    throw new Error('AI client not initialized. Please configure an API key.');
+  }
+  for (let attempt = 0; attempt < MAX_RETRY_ATTEMPTS; attempt++) {
+    try {
+      return await client.chat.completions.create(params);
+    } catch (error) {
+      if (
+        !(error instanceof OpenAI.APIError) ||
+        typeof error.status !== 'number' ||
+        !RETRYABLE_STATUSES.has(error.status)
+      ) {
+        throw error;
+      }
+      if (attempt === MAX_RETRY_ATTEMPTS - 1) {
+        throw error;
+      }
+      onRetry?.();
+      await sleep(retryDelayMs(error, attempt));
+    }
+  }
+  throw new Error('No se pudo completar la solicitud después de varios intentos.');
+}
+
+export async function sendMessage(messages: ChatMessage[], onRetry?: () => void): Promise<AIResponse> {
   if (!client) {
     throw new Error('AI client not initialized. Please configure an API key.');
   }
@@ -339,14 +388,14 @@ export async function sendMessage(messages: ChatMessage[]): Promise<AIResponse> 
     ...(mappedMessages as OpenAI.Chat.Completions.ChatCompletionMessageParam[]),
   ];
 
-  let completion = await client.chat.completions.create({
+  let completion = await createWithRetry({
     model: currentModel,
     messages: apiMessages,
     temperature: 0.7,
     max_tokens: 4000,
     tools: TOOLS,
     tool_choice: 'auto',
-  });
+  }, onRetry);
 
   const toolResults: AIToolResult[] = [];
   let iterations = 0;
@@ -387,14 +436,14 @@ export async function sendMessage(messages: ChatMessage[]): Promise<AIResponse> 
       });
     }
 
-    completion = await client.chat.completions.create({
+    completion = await createWithRetry({
       model: currentModel,
       messages: apiMessages,
       temperature: 0.7,
       max_tokens: 4000,
       tools: TOOLS,
       tool_choice: 'auto',
-    });
+    }, onRetry);
   }
 
   const content = completion.choices[0]?.message?.content ?? 'Lo siento, no pude generar una respuesta.';
