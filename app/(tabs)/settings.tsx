@@ -16,7 +16,45 @@ import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSettingsStore } from '../../src/stores/useSettingsStore';
 import { AI_PROVIDERS, getProvider } from '../../src/services/AIProviderConfig';
+import { FREE_SEARCH_WEEKLY_LIMIT } from '../../src/config/freeTier';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
+
+type Mode = 'free' | 'byok';
+
+function ModeToggle({
+  mode,
+  onChange,
+  freeLabel,
+  byokLabel,
+}: {
+  mode: Mode;
+  onChange: (mode: Mode) => void;
+  freeLabel: string;
+  byokLabel: string;
+}) {
+  return (
+    <View style={styles.modeRow}>
+      <TouchableOpacity
+        style={[styles.modeBtn, mode === 'free' && styles.modeBtnActive]}
+        onPress={() => onChange('free')}
+        activeOpacity={0.7}
+      >
+        <Text style={[styles.modeBtnText, mode === 'free' && styles.modeBtnTextActive]}>
+          {freeLabel}
+        </Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[styles.modeBtn, mode === 'byok' && styles.modeBtnActive]}
+        onPress={() => onChange('byok')}
+        activeOpacity={0.7}
+      >
+        <Text style={[styles.modeBtnText, mode === 'byok' && styles.modeBtnTextActive]}>
+          {byokLabel}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
@@ -26,16 +64,28 @@ export default function SettingsScreen() {
     providerId,
     modelId,
     serperApiKey,
+    aiMode,
+    searchMode,
+    freeSearchesUsed,
     setApiKey,
     clearApiKey,
     setProviderId,
     setModelId,
     setSerperApiKey,
+    setAiMode,
+    setSearchMode,
+    resetFreeSearchIfNewWeek,
   } = useSettingsStore();
   const [keyInput, setKeyInput] = React.useState(apiKey);
   const [serperKeyInput, setSerperKeyInput] = React.useState(serperApiKey);
   const [showProviderPicker, setShowProviderPicker] = React.useState(false);
   const [showModelPicker, setShowModelPicker] = React.useState(false);
+
+  React.useEffect(() => {
+    resetFreeSearchIfNewWeek();
+  }, [resetFreeSearchIfNewWeek]);
+
+  const freeSearchRemaining = Math.max(0, FREE_SEARCH_WEEKLY_LIMIT - freeSearchesUsed);
 
   const provider = getProvider(providerId);
 
@@ -73,11 +123,33 @@ export default function SettingsScreen() {
             <Text style={styles.sectionTitle}>Chef IA</Text>
           </View>
           <Text style={styles.description}>
-            Configura tu API key de IA para usar el asistente de cocina.
-            Soporta OpenAI, OpenRouter, DeepSeek, Groq, Mistral, Gemini, Together y xAI.
+            Elige cómo quieres usar el asistente de cocina: en modo gratuito o con tu propia clave.
           </Text>
 
-          <Text style={styles.label}>Proveedor</Text>
+          <Text style={styles.label}>Modo</Text>
+          <ModeToggle
+            mode={aiMode}
+            onChange={setAiMode}
+            freeLabel="Gratis"
+            byokLabel="Mi clave (BYOK)"
+          />
+
+          {aiMode === 'free' ? (
+            <>
+              <Text style={styles.freeInfo}>
+                Usas el modo gratuito: no necesitas ninguna API key. El asistente funciona con un
+                servicio compartido y tiene límites de uso.
+              </Text>
+              <Text style={styles.statusOk}>✓ Modo gratis activo</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.description}>
+                Configura tu API key de IA para usar el asistente de cocina.
+                Soporta OpenAI, OpenRouter, DeepSeek, Groq, Mistral, Gemini, Together y xAI.
+              </Text>
+
+              <Text style={styles.label}>Proveedor</Text>
           <TouchableOpacity
             style={styles.picker}
             onPress={() => setShowProviderPicker(true)}
@@ -212,6 +284,8 @@ export default function SettingsScreen() {
           ) : (
             <Text style={styles.statusMissing}>Sin API key configurada</Text>
           )}
+            </>
+          )}
         </View>
 
         <View style={styles.section}>
@@ -220,55 +294,79 @@ export default function SettingsScreen() {
             <Text style={styles.sectionTitle}>Búsqueda Web</Text>
           </View>
           <Text style={styles.description}>
-            Configura tu API key de Serper.dev para buscar recetas online desde el chat.
-            Se busca solo en: recetas.elperiodico.com y divinacocina.es.
+            Elige cómo buscar recetas online desde el chat.
           </Text>
 
-          <Text style={styles.label}>Serper API Key</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Clave de Serper.dev..."
-            placeholderTextColor={colors.textLight}
-            value={serperKeyInput}
-            onChangeText={setSerperKeyInput}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
+          <Text style={styles.label}>Modo</Text>
+          <ModeToggle
+            mode={searchMode}
+            onChange={setSearchMode}
+            freeLabel="Gratis"
+            byokLabel="Mi clave (Serper)"
           />
-          <Text style={styles.linkHint}>
-            Puedes obtener una gratis en{' '}
-            <Text style={styles.link}>https://serper.dev</Text>
-          </Text>
 
-          <View style={styles.btnRow}>
-            <TouchableOpacity
-              style={styles.saveBtn}
-              onPress={() => {
-                setSerperApiKey(serperKeyInput.trim());
-                Alert.alert('Guardado', 'API key de Serper configurada.');
-              }}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.saveBtnText}>Guardar</Text>
-            </TouchableOpacity>
-            {serperApiKey ? (
-              <TouchableOpacity
-                style={styles.clearBtn}
-                onPress={() => {
-                  setSerperApiKey('');
-                  setSerperKeyInput('');
-                  Alert.alert('Eliminado', 'API key de Serper eliminada.');
-                }}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.clearBtnText}>Eliminar</Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
-          {serperApiKey ? (
-            <Text style={styles.statusOk}>✓ Serper API key configurada</Text>
+          {searchMode === 'free' ? (
+            <>
+              <Text style={styles.freeInfo}>
+                Usas la búsqueda gratuita: {freeSearchRemaining} de {FREE_SEARCH_WEEKLY_LIMIT} búsquedas
+                restantes esta semana.
+              </Text>
+              <Text style={styles.statusOk}>✓ Búsqueda gratuita activa</Text>
+            </>
           ) : (
-            <Text style={styles.statusMissing}>Sin Serper API key. El chat no podrá buscar recetas online.</Text>
+            <>
+              <Text style={styles.description}>
+                Configura tu API key de Serper.dev para buscar recetas online desde el chat.
+                Se busca solo en: recetas.elperiodico.com y divinacocina.es.
+              </Text>
+
+              <Text style={styles.label}>Serper API Key</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Clave de Serper.dev..."
+                placeholderTextColor={colors.textLight}
+                value={serperKeyInput}
+                onChangeText={setSerperKeyInput}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+              <Text style={styles.linkHint}>
+                Puedes obtener una gratis en{' '}
+                <Text style={styles.link}>https://serper.dev</Text>
+              </Text>
+
+              <View style={styles.btnRow}>
+                <TouchableOpacity
+                  style={styles.saveBtn}
+                  onPress={() => {
+                    setSerperApiKey(serperKeyInput.trim());
+                    Alert.alert('Guardado', 'API key de Serper configurada.');
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.saveBtnText}>Guardar</Text>
+                </TouchableOpacity>
+                {serperApiKey ? (
+                  <TouchableOpacity
+                    style={styles.clearBtn}
+                    onPress={() => {
+                      setSerperApiKey('');
+                      setSerperKeyInput('');
+                      Alert.alert('Eliminado', 'API key de Serper eliminada.');
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.clearBtnText}>Eliminar</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+              {serperApiKey ? (
+                <Text style={styles.statusOk}>✓ Serper API key configurada</Text>
+              ) : (
+                <Text style={styles.statusMissing}>Sin Serper API key. El chat no podrá buscar recetas online.</Text>
+              )}
+            </>
           )}
         </View>
 
@@ -451,6 +549,39 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     color: colors.textLight,
     marginTop: spacing.sm,
+  },
+  modeRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  modeBtn: {
+    flex: 1,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    borderRadius: borderRadius.sm,
+    paddingVertical: spacing.sm + 2,
+    alignItems: 'center',
+  },
+  modeBtnActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  modeBtnText: {
+    fontSize: fontSize.sm,
+    fontWeight: '600',
+    fontFamily: fonts.body,
+    color: colors.textSecondary,
+  },
+  modeBtnTextActive: {
+    color: colors.white,
+  },
+  freeInfo: {
+    fontSize: fontSize.sm,
+    fontFamily: fonts.body,
+    color: colors.textSecondary,
+    lineHeight: 20,
+    marginTop: spacing.md,
   },
   modalOverlay: {
     flex: 1,

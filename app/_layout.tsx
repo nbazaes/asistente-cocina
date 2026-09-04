@@ -6,8 +6,8 @@ import { RepositoryProvider } from '../src/data/repositories/RepositoryProvider'
 import { runMigrations } from '../src/data/database/migrations';
 import { seedIfEmpty } from '../src/data/database/seed';
 import { useSettingsStore } from '../src/stores/useSettingsStore';
-import { initializeAI } from '../src/services/AIChatbotService';
-import { setSerperApiKey } from '../src/services/WebSearchService';
+import { initializeAI, initializeFreeAI } from '../src/services/AIChatbotService';
+import { setSerperApiKey, configureSearchMode } from '../src/services/WebSearchService';
 import { colors, fonts } from '../src/theme';
 
 function AppContent() {
@@ -22,13 +22,27 @@ function AppContent() {
 
         await useSettingsStore.persist.rehydrate();
 
-        const { apiKey, providerId, modelId, serperApiKey } = useSettingsStore.getState();
-        if (apiKey) {
+        const {
+          apiKey,
+          providerId,
+          modelId,
+          serperApiKey,
+          aiMode,
+          searchMode,
+        } = useSettingsStore.getState();
+
+        if (aiMode === 'free') {
+          initializeFreeAI();
+        } else if (apiKey) {
           initializeAI(apiKey, providerId, modelId);
         }
-        if (serperApiKey) {
+
+        configureSearchMode(searchMode);
+        if (searchMode === 'byok' && serperApiKey) {
           setSerperApiKey(serperApiKey);
         }
+
+        useSettingsStore.getState().resetFreeSearchIfNewWeek();
 
         setReady(true);
       } catch (e) {

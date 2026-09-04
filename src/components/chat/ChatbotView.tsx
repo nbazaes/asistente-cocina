@@ -17,7 +17,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sendMessage, type AIToolResult, type ChatMessage } from '../../services/AIChatbotService';
-import { webSearchService } from '../../services/WebSearchService';
+import { webSearchService, FreeSearchLimitError } from '../../services/WebSearchService';
 import { importFromUrl, type ImportedRecipeData } from '../../services/RecipeImportService';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { getProvider } from '../../services/AIProviderConfig';
@@ -155,10 +155,11 @@ function buildRecipeSystemMessage(ctx: RecipeContext): string {
 export function ChatbotView({ onClose, recipeContext }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { apiKey, providerId, modelId } = useSettingsStore();
+  const { apiKey, providerId, modelId, aiMode, searchMode } = useSettingsStore();
   const serperApiKey = useSettingsStore((s) => s.serperApiKey);
   const provider = getProvider(providerId);
   const modelName = provider.models.find((m) => m.id === modelId)?.name ?? modelId;
+  const searchConfigured = searchMode === 'byok' ? !!serperApiKey : true;
 
   const getInitialMessage = (): Message => {
     if (recipeContext) {
@@ -339,7 +340,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
 
     const userText = text || (attachedImage ? 'Extrae la receta de esta imagen.' : '');
 
-    if (!apiKey) {
+    if (aiMode === 'byok' && !apiKey) {
       const errMsg: Message = {
         id: Date.now().toString(),
         role: 'assistant',
@@ -417,7 +418,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
       setLoading(false);
       setRetrying(false);
     }
-  }, [input, loading, messages, apiKey, recipeContext, attachedImage, persistTurn]);
+  }, [input, loading, messages, apiKey, aiMode, recipeContext, attachedImage, persistTurn]);
 
   const handleSaveRecipe = useCallback(
     (data: ImportedRecipeData, importUrl?: string) => {
@@ -489,7 +490,10 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
       const errMsg: Message = {
         id: Date.now().toString() + 'e',
         role: 'assistant',
-        content: `No se pudieron obtener recetas probadas: ${(e as Error).message}`,
+        content:
+          e instanceof FreeSearchLimitError
+            ? `⚠️ ${(e as Error).message}`
+            : `No se pudieron obtener recetas probadas: ${(e as Error).message}`,
       };
       setMessages((prev) => [...prev, errMsg]);
     } finally {
@@ -685,7 +689,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
         </View>
       </View>
 
-      {!apiKey ? (
+      {aiMode === 'byok' && !apiKey ? (
         <View style={styles.warning}>
           <Text style={styles.warningText}>
             ⚠️ API key no configurada. Ve a Ajustes para habilitar el chat.
@@ -694,8 +698,8 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
       ) : (
         <View style={styles.info}>
           <Text style={styles.infoText}>
-            {provider.name} · {modelName}
-            {!serperApiKey ? ' (sin búsqueda web)' : ''}
+            {aiMode === 'free' ? 'Modo gratis' : `${provider.name} · ${modelName}`}
+            {!searchConfigured ? ' (sin búsqueda web)' : ''}
           </Text>
         </View>
       )}

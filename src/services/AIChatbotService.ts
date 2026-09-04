@@ -5,6 +5,12 @@ import { webSearchService } from './WebSearchService';
 import { importFromUrl, type ImportedRecipeData } from './RecipeImportService';
 import type { Difficulty, RecipeType } from '../data/models';
 import type { WebSearchResult } from './WebSearchService';
+import {
+  FREE_AI_PROXY_URL,
+  FREE_AI_PROXY_API_KEY,
+  FREE_AI_MODEL,
+  FREE_AI_NOT_CONFIGURED_MESSAGE,
+} from '../config/freeTier';
 
 const SYSTEM_PROMPT = `Eres un asistente de cocina experto. SOLO hablas de cocina, gastronomía y alimentación. Ayudas a los usuarios con:
 - Sugerir sustituciones de ingredientes
@@ -30,9 +36,12 @@ Reglas importantes:
 
 Responde siempre en español, de forma clara y concisa.`;
 
+export type AIMode = 'free' | 'byok';
+
 let client: OpenAI | null = null;
 let currentModel: string = 'gpt-4o-mini';
 let currentProviderId: string = 'openai';
+let currentAIMode: AIMode = 'free';
 
 export function getAIClient(): OpenAI | null {
   return client;
@@ -46,12 +55,17 @@ export function getCurrentProviderId(): string {
   return currentProviderId;
 }
 
+export function getCurrentAIMode(): AIMode {
+  return currentAIMode;
+}
+
 export function isInitialized(): boolean {
   return client !== null;
 }
 
 export function initializeAI(apiKey: string, providerId: string, model?: string): void {
   const provider = getProvider(providerId);
+  currentAIMode = 'byok';
   currentProviderId = provider.id;
   currentModel = model ?? provider.defaultModel;
 
@@ -62,10 +76,39 @@ export function initializeAI(apiKey: string, providerId: string, model?: string)
   });
 }
 
+export function initializeFreeAI(): void {
+  currentAIMode = 'free';
+  currentProviderId = 'free';
+  currentModel = FREE_AI_MODEL;
+
+  if (!FREE_AI_PROXY_URL) {
+    client = null;
+    return;
+  }
+
+  client = new OpenAI({
+    apiKey: FREE_AI_PROXY_API_KEY,
+    baseURL: FREE_AI_PROXY_URL,
+    dangerouslyAllowBrowser: true,
+  });
+}
+
 export function resetAI(): void {
   client = null;
+  currentAIMode = 'byok';
   currentModel = 'gpt-4o-mini';
   currentProviderId = 'openai';
+}
+
+function assertClient(): OpenAI {
+  if (!client) {
+    throw new Error(
+      currentAIMode === 'free'
+        ? FREE_AI_NOT_CONFIGURED_MESSAGE
+        : 'AI client not initialized. Please configure an API key.',
+    );
+  }
+  return client;
 }
 
 export function getSystemPrompt(): string {
@@ -319,12 +362,10 @@ async function createWithRetry(
   params: OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming,
   onRetry?: () => void,
 ): Promise<OpenAI.Chat.Completions.ChatCompletion> {
-  if (!client) {
-    throw new Error('AI client not initialized. Please configure an API key.');
-  }
+  const activeClient = assertClient();
   for (let attempt = 0; attempt < MAX_RETRY_ATTEMPTS; attempt++) {
     try {
-      return await client.chat.completions.create(params);
+      return await activeClient.chat.completions.create(params);
     } catch (error) {
       if (
         !(error instanceof OpenAI.APIError) ||
@@ -344,9 +385,7 @@ async function createWithRetry(
 }
 
 export async function sendMessage(messages: ChatMessage[], onRetry?: () => void): Promise<AIResponse> {
-  if (!client) {
-    throw new Error('AI client not initialized. Please configure an API key.');
-  }
+  assertClient();
 
   const mappedMessages = messages
     .map((m) => {
