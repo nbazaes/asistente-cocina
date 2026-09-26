@@ -67,7 +67,7 @@ export function initializeAI(apiKey: string, providerId: string, model?: string)
   const provider = getProvider(providerId);
   currentAIMode = 'byok';
   currentProviderId = provider.id;
-  currentModel = model ?? provider.defaultModel;
+  currentModel = model || provider.defaultModel;
 
   client = new OpenAI({
     apiKey,

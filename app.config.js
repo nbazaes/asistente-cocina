@@ -46,7 +46,16 @@ const config = {
     bundler: "metro",
     output: "single",
   },
-  plugins: ["expo-router", "expo-sqlite", "expo-image-picker"],
+  plugins: [
+    "expo-router",
+    "expo-sqlite",
+    "expo-image-picker",
+    "expo-secure-store",
+    "expo-status-bar",
+  ],
+  experiments: {
+    reactCompiler: true,
+  },
   extra: {
     router: {},
     eas: {

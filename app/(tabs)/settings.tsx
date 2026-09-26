@@ -82,12 +82,22 @@ export default function SettingsScreen() {
   const [showModelPicker, setShowModelPicker] = React.useState(false);
 
   React.useEffect(() => {
+    setKeyInput(apiKey);
+  }, [apiKey]);
+
+  React.useEffect(() => {
+    setSerperKeyInput(serperApiKey);
+  }, [serperApiKey]);
+
+  React.useEffect(() => {
     resetFreeSearchIfNewWeek();
   }, [resetFreeSearchIfNewWeek]);
 
   const freeSearchRemaining = Math.max(0, FREE_SEARCH_WEEKLY_LIMIT - freeSearchesUsed);
 
   const provider = getProvider(providerId);
+  const activeModelId = modelId || provider.defaultModel;
+  const currentModel = provider.models.find(m => m.id === activeModelId);
 
   const handleSave = () => {
     setApiKey(keyInput.trim());
@@ -109,8 +119,6 @@ export default function SettingsScreen() {
     setModelId(id);
     setShowModelPicker(false);
   };
-
-  const currentModel = provider.models.find(m => m.id === modelId);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -203,7 +211,7 @@ export default function SettingsScreen() {
             activeOpacity={0.7}
           >
             <Text style={styles.pickerText}>
-              {currentModel?.name ?? modelId}
+              {currentModel?.name ?? activeModelId}
             </Text>
             <Text style={styles.pickerArrow}>▼</Text>
           </TouchableOpacity>
@@ -223,19 +231,19 @@ export default function SettingsScreen() {
                     <TouchableOpacity
                       style={[
                         styles.modalItem,
-                        item.id === modelId && styles.modalItemSelected,
+                        item.id === activeModelId && styles.modalItemSelected,
                       ]}
                       onPress={() => handleSelectModel(item.id)}
                     >
                       <Text
                         style={[
                           styles.modalItemText,
-                          item.id === modelId && styles.modalItemTextSelected,
+                          item.id === activeModelId && styles.modalItemTextSelected,
                         ]}
                       >
                         {item.name}
                       </Text>
-                      {item.id === modelId ? (
+                      {item.id === activeModelId ? (
                         <Text style={styles.modalItemCheck}>✓</Text>
                       ) : null}
                     </TouchableOpacity>

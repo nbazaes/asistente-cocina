@@ -19,7 +19,7 @@ export const AI_PROVIDERS: AIProvider[] = [
     name: 'OpenAI',
     baseURL: 'https://api.openai.com/v1',
     defaultModel: 'gpt-4o-mini',
-    keyPrefixes: ['sk-'],
+    keyPrefixes: ['sk-proj-'],
     websiteURL: 'https://platform.openai.com/api-keys',
     models: [
       { id: 'gpt-4o-mini', name: 'GPT-4o Mini' },
@@ -130,7 +130,7 @@ export const AI_PROVIDERS: AIProvider[] = [
   },
 ];
 
-export function detectProvider(apiKey: string): string {
+export function detectProviderByPrefix(apiKey: string): string | null {
   const sorted = [...AI_PROVIDERS].sort(
     (a, b) => Math.max(...b.keyPrefixes.map(p => p.length), 0)
             - Math.max(...a.keyPrefixes.map(p => p.length), 0)
@@ -142,7 +142,11 @@ export function detectProvider(apiKey: string): string {
       }
     }
   }
-  return 'openai';
+  return null;
+}
+
+export function detectProvider(apiKey: string): string {
+  return detectProviderByPrefix(apiKey) ?? 'openai';
 }
 
 export function getProvider(id: string): AIProvider {

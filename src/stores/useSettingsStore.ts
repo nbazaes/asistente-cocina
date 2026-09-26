@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { secureStorage } from '../data/storage/secureStorage';
 import { initializeAI, resetAI, initializeFreeAI } from '../services/AIChatbotService';
-import { detectProvider, getProvider } from '../services/AIProviderConfig';
+import { getProvider } from '../services/AIProviderConfig';
 import {
   setSerperApiKey as configureSerperApi,
   configureSearchMode,
@@ -71,7 +71,7 @@ export const useSettingsStore = create<SettingsState>()(
       return {
         apiKey: '',
         providerId: 'openai',
-        modelId: '',
+        modelId: 'gpt-4o-mini',
         serperApiKey: '',
         aiMode: 'free',
         searchMode: 'free',
@@ -80,22 +80,18 @@ export const useSettingsStore = create<SettingsState>()(
 
         setApiKey: (key: string) => {
           const trimmed = key.trim();
-          const detectedProvider = trimmed ? detectProvider(trimmed) : 'openai';
-          const provider = getProvider(detectedProvider);
           const state = get();
-
-          const providerChanged = detectedProvider !== state.providerId;
-          const model = providerChanged || !state.modelId ? provider.defaultModel : state.modelId;
+          const provider = getProvider(state.providerId);
+          const model = state.modelId || provider.defaultModel;
 
           set({
             apiKey: trimmed,
-            providerId: detectedProvider,
             modelId: model,
             aiMode: trimmed ? 'byok' : state.aiMode,
           });
 
           if (trimmed) {
-            initializeAI(trimmed, detectedProvider, model);
+            initializeAI(trimmed, state.providerId, model);
           } else if (state.aiMode === 'free') {
             initializeFreeAI();
           } else {
@@ -105,7 +101,7 @@ export const useSettingsStore = create<SettingsState>()(
 
         clearApiKey: () => {
           const state = get();
-          set({ apiKey: '', providerId: 'openai', modelId: '' });
+          set({ apiKey: '' });
           if (state.aiMode === 'free') {
             initializeFreeAI();
           } else {

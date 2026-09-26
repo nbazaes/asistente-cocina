@@ -158,7 +158,8 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
   const { apiKey, providerId, modelId, aiMode, searchMode } = useSettingsStore();
   const serperApiKey = useSettingsStore((s) => s.serperApiKey);
   const provider = getProvider(providerId);
-  const modelName = provider.models.find((m) => m.id === modelId)?.name ?? modelId;
+  const activeModelId = modelId || provider.defaultModel;
+  const modelName = provider.models.find((m) => m.id === activeModelId)?.name ?? activeModelId;
   const searchConfigured = searchMode === 'byok' ? !!serperApiKey : true;
 
   const getInitialMessage = (): Message => {
