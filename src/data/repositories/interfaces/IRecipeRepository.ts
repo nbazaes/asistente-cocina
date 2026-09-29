@@ -1,4 +1,4 @@
-import type { Recipe, RecipeWithDetails, Ingredient, Step } from '../../models';
+import type { Recipe, RecipeWithDetails, Ingredient, Step, SyncQueueItem } from '../../models';
 
 export interface IRecipeRepository {
   getAll(): Promise<Recipe[]>;
@@ -8,4 +8,9 @@ export interface IRecipeRepository {
   delete(id: string): Promise<void>;
   getByType(type: string): Promise<Recipe[]>;
   search(query: string): Promise<Recipe[]>;
+  assignUserIdToLocalRecipes(userId: string): Promise<void>;
+  upsertFromRemote(recipe: RecipeWithDetails, lastSyncedAt: string): Promise<void>;
+  getPendingSyncQueue(): Promise<SyncQueueItem[]>;
+  removeSyncQueueItem(id: string): Promise<void>;
+  enqueueSync(recordId: string, operation: 'INSERT' | 'UPDATE' | 'DELETE', payload: string): Promise<void>;
 }

@@ -52,6 +52,7 @@ const config = {
     "expo-image-picker",
     "expo-secure-store",
     "expo-status-bar",
+    "@clerk/expo",
   ],
   experiments: {
     reactCompiler: true,

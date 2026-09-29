@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRepositories } from '../../src/data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../src/stores/useRecipeStore';
 import { RecipeCard } from '../../src/components/recipe/RecipeCard';
+import { DirectImportModal } from '../../src/components/recipe/DirectImportModal';
 import { matchingService, type MatchResult } from '../../src/services/MatchingService';
 import type { UserPantryItem, Recipe, Ingredient } from '../../src/data/models';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
@@ -52,6 +53,7 @@ export default function RecipesScreen() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [searchMode, setSearchMode] = useState<SearchMode>('name');
+  const [importModalVisible, setImportModalVisible] = useState(false);
 
   const [pantry, setPantry] = useState<UserPantryItem[]>([]);
   const [ingredientResults, setIngredientResults] = useState<MatchResult[]>([]);
@@ -111,13 +113,22 @@ export default function RecipesScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Text style={styles.title}>Mis recetas</Text>
-        <TouchableOpacity
-          style={styles.addBtn}
-          onPress={() => router.push('/recipe/add')}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.addBtnText}>+ Nueva</Text>
-        </TouchableOpacity>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity
+            style={styles.importBtn}
+            onPress={() => setImportModalVisible(true)}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.importBtnText}>📥 Importar</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.addBtn}
+            onPress={() => router.push('/recipe/add')}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.addBtnText}>+ Nueva</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.segmentedControlContainer}>
@@ -373,6 +384,12 @@ export default function RecipesScreen() {
           </ScrollView>
         )
       )}
+
+      <DirectImportModal
+        visible={importModalVisible}
+        onClose={() => setImportModalVisible(false)}
+        onImportSuccess={() => loadRecipes(recipeRepository)}
+      />
     </View>
   );
 }
@@ -394,6 +411,25 @@ const styles = StyleSheet.create({
     fontFamily: fonts.display,
     fontWeight: '700',
     color: colors.text,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  importBtn: {
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.full,
+  },
+  importBtnText: {
+    color: colors.primaryDark,
+    fontWeight: '600',
+    fontSize: fontSize.sm,
+    fontFamily: fonts.body,
   },
   addBtn: {
     backgroundColor: colors.primary,

@@ -10,9 +10,20 @@ import { initializeAI, initializeFreeAI } from '../src/services/AIChatbotService
 import { setSerperApiKey, configureSearchMode } from '../src/services/WebSearchService';
 import { colors, fonts } from '../src/theme';
 
+import { ClerkProvider, useAuth, useUser } from '@clerk/expo';
+import { tokenCache } from '../src/services/auth/tokenCache';
+import { CloudSyncService } from '../src/services/sync/CloudSyncService';
+import { useRepositories } from '../src/data/repositories/RepositoryProvider';
+import { useRecipeStore } from '../src/stores/useRecipeStore';
+
+const CLERK_PUBLISHABLE_KEY = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY || '';
+
 function AppContent() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { recipeRepository } = useRepositories();
+  const { syncWithCloud, loadRecipes } = useRecipeStore();
+  const { isSignedIn, userId, getToken } = useAuth();
 
   useEffect(() => {
     async function init() {
@@ -51,6 +62,22 @@ function AppContent() {
     }
     init();
   }, []);
+
+  // Automatically migrate guest recipes and sync when user signs in
+  useEffect(() => {
+    if (ready && isSignedIn && userId) {
+      (async () => {
+        try {
+          await CloudSyncService.migrateGuestRecipesToUser(userId, recipeRepository);
+          const token = await getToken();
+          await syncWithCloud(recipeRepository, userId, token);
+          await loadRecipes(recipeRepository);
+        } catch (syncErr) {
+          console.warn('Initial cloud sync warning:', syncErr);
+        }
+      })();
+    }
+  }, [ready, isSignedIn, userId]);
 
   if (error) {
     return (
@@ -109,8 +136,10 @@ function AppContent() {
 
 export default function RootLayout() {
   return (
-    <RepositoryProvider>
-      <AppContent />
-    </RepositoryProvider>
+    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} tokenCache={tokenCache}>
+      <RepositoryProvider>
+        <AppContent />
+      </RepositoryProvider>
+    </ClerkProvider>
   );
 }

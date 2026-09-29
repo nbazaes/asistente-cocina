@@ -1,11 +1,15 @@
 import { create } from 'zustand';
 import type { Recipe, RecipeWithDetails } from '../data/models';
 import { useRepositories } from '../data/repositories/RepositoryProvider';
+import { CloudSyncService, type ShareResult } from '../services/sync/CloudSyncService';
 
 interface RecipeState {
   recipes: Recipe[];
   loading: boolean;
   error: string | null;
+  isSyncing: boolean;
+  lastSyncedAt: string | null;
+  syncError: string | null;
   loadRecipes: (repo: ReturnType<typeof useRepositories>['recipeRepository']) => Promise<void>;
   getRecipeById: (repo: ReturnType<typeof useRepositories>['recipeRepository'], id: string) => Promise<RecipeWithDetails | null>;
   createRecipe: (
@@ -22,12 +26,31 @@ interface RecipeState {
   ) => Promise<RecipeWithDetails>;
   deleteRecipe: (repo: ReturnType<typeof useRepositories>['recipeRepository'], id: string) => Promise<void>;
   searchRecipes: (repo: ReturnType<typeof useRepositories>['recipeRepository'], query: string) => Promise<Recipe[]>;
+  shareRecipe: (
+    recipe: RecipeWithDetails,
+    authorName?: string,
+    clerkToken?: string | null
+  ) => Promise<ShareResult>;
+  importRecipe: (
+    repo: ReturnType<typeof useRepositories>['recipeRepository'],
+    codeOrData: string,
+    currentUserId?: string | null,
+    clerkToken?: string | null
+  ) => Promise<RecipeWithDetails>;
+  syncWithCloud: (
+    repo: ReturnType<typeof useRepositories>['recipeRepository'],
+    userId: string,
+    clerkToken?: string | null
+  ) => Promise<{ syncedCount: number; errors: number }>;
 }
 
 export const useRecipeStore = create<RecipeState>((set) => ({
   recipes: [],
   loading: false,
   error: null,
+  isSyncing: false,
+  lastSyncedAt: null,
+  syncError: null,
 
   loadRecipes: async (repo) => {
     set({ loading: true, error: null });
@@ -55,7 +78,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     set({ loading: true, error: null });
     try {
       const recipe = await repo.create(data, ingredients, steps);
-      await repo.getAll().then(recipes => set({ recipes, loading: false }));
+      await repo.getAll().then((recipes) => set({ recipes, loading: false }));
       return recipe;
     } catch (e) {
       set({ error: (e as Error).message, loading: false });
@@ -67,7 +90,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     set({ loading: true, error: null });
     try {
       const updated = await repo.update(recipe, ingredients, steps);
-      await repo.getAll().then(recipes => set({ recipes, loading: false }));
+      await repo.getAll().then((recipes) => set({ recipes, loading: false }));
       return updated;
     } catch (e) {
       set({ error: (e as Error).message, loading: false });
@@ -95,6 +118,44 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     } catch (e) {
       set({ error: (e as Error).message, loading: false });
       return [];
+    }
+  },
+
+  shareRecipe: async (recipe, authorName, clerkToken) => {
+    return CloudSyncService.prepareShareRecipe(recipe, authorName, clerkToken);
+  },
+
+  importRecipe: async (repo, codeOrData, currentUserId, clerkToken) => {
+    set({ loading: true, error: null });
+    try {
+      const imported = await CloudSyncService.importRecipe(codeOrData, repo, currentUserId, clerkToken);
+      const recipes = await repo.getAll();
+      set({ recipes, loading: false });
+      return imported;
+    } catch (e) {
+      set({ error: (e as Error).message, loading: false });
+      throw e;
+    }
+  },
+
+  syncWithCloud: async (repo, userId, clerkToken) => {
+    if (!userId) return { syncedCount: 0, errors: 0 };
+    set({ isSyncing: true, syncError: null });
+    try {
+      const result = await CloudSyncService.syncWithCloud(repo, userId, clerkToken);
+      const recipes = await repo.getAll();
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      set({
+        recipes,
+        isSyncing: false,
+        lastSyncedAt: now,
+        syncError: result.errors > 0 ? `${result.errors} error(es) en sincronización` : null,
+      });
+      return result;
+    } catch (e) {
+      const msg = (e as Error).message;
+      set({ isSyncing: false, syncError: msg });
+      return { syncedCount: 0, errors: 1 };
     }
   },
 }));

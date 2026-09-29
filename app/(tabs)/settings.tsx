@@ -19,6 +19,11 @@ import { AI_PROVIDERS, getProvider } from '../../src/services/AIProviderConfig';
 import { FREE_SEARCH_WEEKLY_LIMIT } from '../../src/config/freeTier';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
 
+import { useUser, useAuth, useClerk } from '@clerk/expo';
+import { AuthModal } from '../../src/components/auth/AuthModal';
+import { useRepositories } from '../../src/data/repositories/RepositoryProvider';
+import { useRecipeStore } from '../../src/stores/useRecipeStore';
+
 type Mode = 'free' | 'byok';
 
 function ModeToggle({
@@ -59,6 +64,13 @@ function ModeToggle({
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { recipeRepository } = useRepositories();
+  const { isSyncing, lastSyncedAt, syncError, syncWithCloud } = useRecipeStore();
+  const { isSignedIn, user } = useUser();
+  const { getToken } = useAuth();
+  const { signOut } = useClerk();
+
+  const [authModalVisible, setAuthModalVisible] = React.useState(false);
   const {
     apiKey,
     providerId,
@@ -99,6 +111,32 @@ export default function SettingsScreen() {
   const activeModelId = modelId || provider.defaultModel;
   const currentModel = provider.models.find(m => m.id === activeModelId);
 
+  const handleManualSync = async () => {
+    if (!isSignedIn || !user) return;
+    const token = await getToken();
+    const res = await syncWithCloud(recipeRepository, user.id, token);
+    if (res.errors === 0) {
+      Alert.alert('Sincronizado', 'Tus recetas están actualizadas en la nube.');
+    }
+  };
+
+  const handleSignOut = () => {
+    Alert.alert(
+      'Cerrar sesión',
+      '¿Deseas cerrar tu sesión de Clerk?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Cerrar sesión',
+          style: 'destructive',
+          onPress: async () => {
+            await signOut();
+          },
+        },
+      ]
+    );
+  };
+
   const handleSave = () => {
     setApiKey(keyInput.trim());
     Alert.alert('Guardado', `API key configurada para ${provider.name}.`);
@@ -124,6 +162,81 @@ export default function SettingsScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={styles.title}>Ajustes</Text>
+
+        {/* Account & Cloud Sync Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionBullet}>◆</Text>
+            <Text style={styles.sectionTitle}>Cuenta y Sincronización</Text>
+          </View>
+          <Text style={styles.description}>
+            Sincroniza tus recetas entre dispositivos y comparte con tus amigos mediante Clerk.
+          </Text>
+
+          {isSignedIn && user ? (
+            <View style={styles.accountCard}>
+              <View style={styles.accountHeader}>
+                <View style={styles.avatarCircle}>
+                  <Text style={styles.avatarText}>
+                    {(user.fullName || user.firstName || user.primaryEmailAddress?.emailAddress || 'U')
+                      .charAt(0)
+                      .toUpperCase()}
+                  </Text>
+                </View>
+                <View style={styles.accountDetails}>
+                  <Text style={styles.accountName}>
+                    {user.fullName || user.firstName || 'Chef'}
+                  </Text>
+                  <Text style={styles.accountEmail}>
+                    {user.primaryEmailAddress?.emailAddress || ''}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.syncInfoRow}>
+                <Text style={styles.syncInfoLabel}>Estado:</Text>
+                <Text style={styles.syncInfoValue}>
+                  {isSyncing
+                    ? 'Sincronizando...'
+                    : lastSyncedAt
+                    ? `Sincronizado (${lastSyncedAt})`
+                    : 'Conectado'}
+                </Text>
+              </View>
+
+              {syncError && <Text style={styles.syncErrorText}>{syncError}</Text>}
+
+              <View style={styles.accountActions}>
+                <TouchableOpacity
+                  style={[styles.syncBtn, isSyncing && { opacity: 0.6 }]}
+                  onPress={handleManualSync}
+                  disabled={isSyncing}
+                >
+                  <Text style={styles.syncBtnText}>
+                    {isSyncing ? 'Sincronizando...' : '🔄 Sincronizar ahora'}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut}>
+                  <Text style={styles.signOutBtnText}>Cerrar Sesión</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.guestCard}>
+              <Text style={styles.guestTitle}>Modo Local / Invitado</Text>
+              <Text style={styles.guestSubtitle}>
+                Inicia sesión con tu cuenta para respaldar tus recetas en la nube y compartirlas.
+              </Text>
+              <TouchableOpacity
+                style={styles.loginBtn}
+                onPress={() => setAuthModalVisible(true)}
+              >
+                <Text style={styles.loginBtnText}>Iniciar Sesión / Crear Cuenta</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
@@ -414,11 +527,157 @@ export default function SettingsScreen() {
           </View>
         </View>
       </ScrollView>
+
+      <AuthModal
+        visible={authModalVisible}
+        onClose={() => setAuthModalVisible(false)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  accountCard: {
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+  },
+  accountHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  avatarCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    color: colors.white,
+    fontSize: fontSize.lg,
+    fontWeight: '700',
+    fontFamily: fonts.body,
+  },
+  accountDetails: {
+    flex: 1,
+  },
+  accountName: {
+    fontSize: fontSize.md,
+    fontWeight: '700',
+    fontFamily: fonts.body,
+    color: colors.text,
+  },
+  accountEmail: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  syncInfoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSoft,
+    marginTop: spacing.xs,
+  },
+  syncInfoLabel: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    color: colors.textSecondary,
+  },
+  syncInfoValue: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    fontWeight: '600',
+    color: colors.primaryDark,
+  },
+  syncErrorText: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    color: colors.error,
+    marginTop: spacing.xs,
+  },
+  accountActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  syncBtn: {
+    flex: 1,
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.full,
+    paddingVertical: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.sm,
+  },
+  syncBtnText: {
+    color: colors.white,
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+    fontFamily: fonts.body,
+  },
+  signOutBtn: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  signOutBtnText: {
+    color: colors.error,
+    fontSize: fontSize.xs,
+    fontWeight: '600',
+    fontFamily: fonts.body,
+  },
+  guestCard: {
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    alignItems: 'center',
+  },
+  guestTitle: {
+    fontSize: fontSize.md,
+    fontFamily: fonts.heading,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: spacing.xs,
+  },
+  guestSubtitle: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 18,
+    marginBottom: spacing.md,
+  },
+  loginBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
+    alignItems: 'center',
+    ...shadows.sm,
+  },
+  loginBtnText: {
+    color: colors.white,
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+    fontFamily: fonts.body,
+  },
   container: {
     flex: 1,
     backgroundColor: colors.background,

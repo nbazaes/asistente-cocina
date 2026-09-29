@@ -1,8 +1,10 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type RecipeType = 'dish' | 'dessert' | 'drink' | 'bakery';
+export type SyncStatus = 'synced' | 'pending_insert' | 'pending_update' | 'pending_delete';
 
 export interface Recipe {
   id: string;
+  userId?: string | null;
   name: string;
   description: string;
   imageUri: string | null;
@@ -12,8 +14,31 @@ export interface Recipe {
   difficulty: Difficulty;
   type: RecipeType;
   tags: string[];
+  shareCode?: string | null;
+  version?: number;
+  syncStatus?: SyncStatus;
+  deletedAt?: string | null;
+  lastSyncedAt?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SyncQueueItem {
+  id: string;
+  recordId: string;
+  operation: 'INSERT' | 'UPDATE' | 'DELETE';
+  payload: string;
+  createdAt: string;
+  retryCount: number;
+}
+
+export interface SharedRecipePayload {
+  shareCode: string;
+  recipe: Omit<Recipe, 'id' | 'userId' | 'syncStatus' | 'deletedAt' | 'lastSyncedAt'>;
+  ingredients: Omit<Ingredient, 'id' | 'recipeId'>[];
+  steps: Omit<Step, 'id' | 'recipeId'>[];
+  sharedAt: string;
+  authorName?: string;
 }
 
 export interface Ingredient {

@@ -57,4 +57,31 @@ export async function runMigrations(): Promise<void> {
     created_at TEXT NOT NULL,
     position INTEGER NOT NULL DEFAULT 0
   )`);
+
+  await db.run(`CREATE TABLE IF NOT EXISTS sync_queue (
+    id TEXT PRIMARY KEY,
+    record_id TEXT NOT NULL,
+    operation TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    retry_count INTEGER NOT NULL DEFAULT 0
+  )`);
+
+  // Migrate existing recipes table to include sync fields safely
+  const alterColumns = [
+    'ALTER TABLE recipes ADD COLUMN user_id TEXT',
+    'ALTER TABLE recipes ADD COLUMN share_code TEXT',
+    'ALTER TABLE recipes ADD COLUMN version INTEGER NOT NULL DEFAULT 1',
+    'ALTER TABLE recipes ADD COLUMN sync_status TEXT NOT NULL DEFAULT "synced"',
+    'ALTER TABLE recipes ADD COLUMN deleted_at TEXT',
+    'ALTER TABLE recipes ADD COLUMN last_synced_at TEXT',
+  ];
+
+  for (const sql of alterColumns) {
+    try {
+      await db.run(sql);
+    } catch {
+      // Column might already exist, safe to ignore error
+    }
+  }
 }

@@ -16,6 +16,7 @@ import { useRecipeStore } from '../../src/stores/useRecipeStore';
 import { scaleRecipe, getScaledStepsDescription } from '../../src/services/ScalingService';
 import { ServingSelector } from '../../src/components/recipe/ServingSelector';
 import { ChatbotView, type RecipeContext } from '../../src/components/chat/ChatbotView';
+import { DirectShareModal } from '../../src/components/recipe/DirectShareModal';
 import type { RecipeWithDetails, ScaledRecipe } from '../../src/data/models';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
 
@@ -35,6 +36,7 @@ export default function RecipeDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [servings, setServings] = useState(0);
   const [chatModalVisible, setChatModalVisible] = useState(false);
+  const [shareModalVisible, setShareModalVisible] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -121,6 +123,9 @@ export default function RecipeDetailScreen() {
             <Text style={styles.backBtnText}>← Volver</Text>
           </TouchableOpacity>
           <View style={styles.headerActions}>
+            <TouchableOpacity onPress={() => setShareModalVisible(true)} style={styles.shareBtn}>
+              <Text style={styles.shareBtnText}>📤</Text>
+            </TouchableOpacity>
             <TouchableOpacity onPress={() => router.push(`/recipe/add?id=${recipe.id}`)} style={styles.editBtn}>
               <Text style={styles.editBtnText}>✏️</Text>
             </TouchableOpacity>
@@ -233,6 +238,12 @@ export default function RecipeDetailScreen() {
       >
         <ChatbotView onClose={() => setChatModalVisible(false)} recipeContext={recipeContext} />
       </Modal>
+
+      <DirectShareModal
+        visible={shareModalVisible}
+        recipe={recipe}
+        onClose={() => setShareModalVisible(false)}
+      />
     </View>
   );
 }
@@ -279,6 +290,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  shareBtn: {
+    padding: spacing.sm,
+  },
+  shareBtnText: {
+    fontSize: 20,
   },
   editBtn: {
     padding: spacing.sm,

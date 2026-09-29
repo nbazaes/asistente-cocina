@@ -2,6 +2,7 @@ import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
 
 export const recipes = sqliteTable('recipes', {
   id: text('id').primaryKey(),
+  userId: text('user_id'),
   name: text('name').notNull(),
   description: text('description').notNull().default(''),
   imageUri: text('image_uri'),
@@ -11,8 +12,22 @@ export const recipes = sqliteTable('recipes', {
   difficulty: text('difficulty').notNull().default('medium'),
   type: text('type').notNull().default('dish'),
   tags: text('tags').notNull().default('[]'),
+  shareCode: text('share_code'),
+  version: integer('version').notNull().default(1),
+  syncStatus: text('sync_status').notNull().default('synced'),
+  deletedAt: text('deleted_at'),
+  lastSyncedAt: text('last_synced_at'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
+});
+
+export const syncQueue = sqliteTable('sync_queue', {
+  id: text('id').primaryKey(),
+  recordId: text('record_id').notNull(),
+  operation: text('operation').notNull(),
+  payload: text('payload').notNull(),
+  createdAt: text('created_at').notNull(),
+  retryCount: integer('retry_count').notNull().default(0),
 });
 
 export const ingredients = sqliteTable('ingredients', {

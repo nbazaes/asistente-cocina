@@ -1,5 +1,10 @@
 allowBuilds:
+  '@clerk/shared': set this to true or false
+  browser-tabs-lock: true
+  bufferutil: true
+  core-js: true
   msgpackr-extract: true
+  utf-8-validate: true
 overrides:
   uuid: "^11.1.1"
   "@xmldom/xmldom": "^0.9.10"
