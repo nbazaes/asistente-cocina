@@ -26,6 +26,12 @@ const DIFFICULTY_LABELS: Record<string, string> = {
   hard: 'Difícil',
 };
 
+const DIFFICULTY_COLORS: Record<string, { bg: string; text: string }> = {
+  easy: { bg: '#EBF3E6', text: '#5D7C4A' },
+  medium: { bg: '#FDF3E0', text: '#9B7428' },
+  hard: { bg: '#FCEBE6', text: '#A8513E' },
+};
+
 export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -38,14 +44,41 @@ export default function RecipeDetailScreen() {
   const [chatModalVisible, setChatModalVisible] = useState(false);
   const [shareModalVisible, setShareModalVisible] = useState(false);
 
+  // Interactive Checklist states
+  const [checkedIngredients, setCheckedIngredients] = useState<Set<string>>(new Set());
+  const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
+
   useEffect(() => {
     if (!id) return;
-    recipeRepository.getById(id).then(r => {
+    recipeRepository.getById(id).then((r) => {
       setRecipe(r);
       if (r) setServings(r.baseServings);
       setLoading(false);
     });
   }, [id]);
+
+  const toggleIngredientCheck = (ingId: string) => {
+    setCheckedIngredients((prev) => {
+      const next = new Set(prev);
+      if (next.has(ingId)) next.delete(ingId);
+      else next.add(ingId);
+      return next;
+    });
+  };
+
+  const toggleStepComplete = (stepIndex: number) => {
+    setCompletedSteps((prev) => {
+      const next = new Set(prev);
+      if (next.has(stepIndex)) next.delete(stepIndex);
+      else next.add(stepIndex);
+      return next;
+    });
+  };
+
+  const resetChecklist = () => {
+    setCheckedIngredients(new Set());
+    setCompletedSteps(new Set());
+  };
 
   const scaled = useMemo<ScaledRecipe | null>(() => {
     if (!recipe) return null;
@@ -79,7 +112,7 @@ export default function RecipeDetailScreen() {
     if (!recipe) return;
     Alert.alert(
       'Eliminar receta',
-      `¿Seguro que quieres eliminar "${recipe.name}"?`,
+      `¿Seguro que deseas eliminar "${recipe.name}"?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -106,128 +139,208 @@ export default function RecipeDetailScreen() {
     return (
       <View style={[styles.container, { paddingTop: insets.top, justifyContent: 'center', alignItems: 'center' }]}>
         <Text style={styles.notFound}>Receta no encontrada</Text>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.backLink}>← Volver</Text>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backLinkBtn}>
+          <Text style={styles.backLink}>← Volver a recetas</Text>
         </TouchableOpacity>
       </View>
     );
   }
 
   const totalTime = recipe.prepTime + recipe.cookTime;
+  const diffConfig = DIFFICULTY_COLORS[recipe.difficulty] ?? DIFFICULTY_COLORS.easy;
+  const hasProgress = checkedIngredients.size > 0 || completedSteps.size > 0;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 90 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+        {/* Navigation Bar */}
         <View style={styles.headerBar}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.7}>
             <Text style={styles.backBtnText}>← Volver</Text>
           </TouchableOpacity>
           <View style={styles.headerActions}>
-            <TouchableOpacity onPress={() => setShareModalVisible(true)} style={styles.shareBtn}>
-              <Text style={styles.shareBtnText}>📤</Text>
+            <TouchableOpacity
+              onPress={() => setShareModalVisible(true)}
+              style={styles.actionIconButton}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.actionIconText}>📤</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => router.push(`/recipe/add?id=${recipe.id}`)} style={styles.editBtn}>
-              <Text style={styles.editBtnText}>✏️</Text>
+            <TouchableOpacity
+              onPress={() => router.push(`/recipe/add?id=${recipe.id}`)}
+              style={styles.actionIconButton}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.actionIconText}>✏️</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={handleDelete} style={styles.deleteBtn}>
-              <Text style={styles.deleteBtnText}>🗑️</Text>
+            <TouchableOpacity
+              onPress={handleDelete}
+              style={[styles.actionIconButton, styles.deleteBtn]}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.actionIconText}>🗑️</Text>
             </TouchableOpacity>
           </View>
         </View>
 
+        {/* Recipe Title & Header */}
         <Text style={styles.recipeName}>{recipe.name}</Text>
         <Text style={styles.flourish}>✦</Text>
         {recipe.description ? (
           <Text style={styles.description}>{recipe.description}</Text>
         ) : null}
 
+        {/* Meta summary card */}
         <View style={styles.metaRow}>
           <View style={styles.metaItem}>
-            <Text style={styles.metaValue}>{DIFFICULTY_LABELS[recipe.difficulty]}</Text>
+            <View style={[styles.diffBadge, { backgroundColor: diffConfig.bg }]}>
+              <Text style={[styles.diffText, { color: diffConfig.text }]}>
+                {DIFFICULTY_LABELS[recipe.difficulty]}
+              </Text>
+            </View>
             <Text style={styles.metaLabel}>Dificultad</Text>
           </View>
           <View style={styles.metaDivider} />
           <View style={styles.metaItem}>
             <Text style={styles.metaValue}>{totalTime} min</Text>
-            <Text style={styles.metaLabel}>Tiempo total</Text>
+            <Text style={styles.metaLabel}>
+              {recipe.prepTime} prep · {recipe.cookTime} cocc
+            </Text>
           </View>
           <View style={styles.metaDivider} />
           <View style={styles.metaItem}>
             <Text style={styles.metaValue}>{recipe.baseServings}</Text>
-            <Text style={styles.metaLabel}>Rinde para</Text>
+            <Text style={styles.metaLabel}>Porciones base</Text>
           </View>
         </View>
 
+        {/* Serving Scaler */}
         <View style={styles.servingSection}>
-          <Text style={styles.sectionTitle}>Porciones</Text>
+          <View style={styles.servingHeaderRow}>
+            <Text style={styles.sectionSubtitle}>Ajustar Porciones</Text>
+            {servings !== recipe.baseServings && (
+              <TouchableOpacity onPress={() => setServings(recipe.baseServings)}>
+                <Text style={styles.resetServingLink}>Restablecer base ({recipe.baseServings})</Text>
+              </TouchableOpacity>
+            )}
+          </View>
           <ServingSelector value={servings} onChange={setServings} baseServing={recipe.baseServings} />
-          {servings !== recipe.baseServings && (
-            <Text style={styles.scaleNote}>
-              ×{scaled.scaleFactor.toFixed(1)} de la receta original
-            </Text>
-          )}
         </View>
 
+        {/* Ingredients Section with Interactive Checklist */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionBullet}>◆</Text>
-            <Text style={styles.sectionTitle}>
-              Ingredientes
-              {servings !== recipe.baseServings ? ` (×${scaled.scaleFactor.toFixed(1)})` : ''}
-            </Text>
+            <View style={styles.sectionTitleRow}>
+              <Text style={styles.sectionBullet}>◆</Text>
+              <Text style={styles.sectionTitle}>
+                Ingredientes
+                {servings !== recipe.baseServings ? ` (×${scaled.scaleFactor.toFixed(1)})` : ''}
+              </Text>
+            </View>
+            <Text style={styles.checklistHint}>Toca para marcar</Text>
           </View>
+
           {groupedIngredients(scaled.scaledIngredients).map((group, gi) => (
             <View key={gi} style={styles.groupSection}>
               {group.name ? (
                 <Text style={styles.groupName}>{group.name}</Text>
               ) : null}
-              {group.items.map(ing => (
-                <View key={ing.id} style={styles.ingredientRow}>
-                  <Text style={styles.ingredientName}>
-                    {ing.optional ? '• ' : ''}{ing.name}
-                    {ing.optional ? <Text style={styles.optional}> (opcional)</Text> : null}
-                  </Text>
-                  <Text style={[
-                    styles.ingredientQty,
-                    servings !== recipe.baseServings && ing.scalable && styles.ingredientQtyScaled,
-                  ]}>
-                    {ing.displayQuantity}
-                  </Text>
-                </View>
-              ))}
+              {group.items.map((ing) => {
+                const isChecked = checkedIngredients.has(ing.id);
+                return (
+                  <TouchableOpacity
+                    key={ing.id}
+                    style={[styles.ingredientRow, isChecked && styles.ingredientRowChecked]}
+                    onPress={() => toggleIngredientCheck(ing.id)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={[styles.checkbox, isChecked && styles.checkboxChecked]}>
+                      {isChecked && <Text style={styles.checkmarkText}>✓</Text>}
+                    </View>
+                    <Text
+                      style={[
+                        styles.ingredientName,
+                        isChecked && styles.ingredientNameChecked,
+                      ]}
+                    >
+                      {ing.name}
+                      {ing.optional ? <Text style={styles.optional}> (opcional)</Text> : null}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.ingredientQty,
+                        servings !== recipe.baseServings && ing.scalable && styles.ingredientQtyScaled,
+                        isChecked && styles.ingredientQtyChecked,
+                      ]}
+                    >
+                      {ing.displayQuantity}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           ))}
         </View>
 
+        {/* Preparation Steps Section with Interactive Cooking Mode */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionBullet}>◆</Text>
-            <Text style={styles.sectionTitle}>Preparación</Text>
-          </View>
-          {scaledSteps.map((step, i) => (
-            <View key={i} style={styles.stepRow}>
-              <View style={styles.stepNumber}>
-                <Text style={styles.stepNumberText}>{i + 1}</Text>
-              </View>
-              <View style={styles.stepContent}>
-                <Text style={styles.stepDescription}>{step.description}</Text>
-                {step.scaledDuration != null && step.scaledDuration > 0 && (
-                  <Text style={styles.stepDuration}>⏱ {step.scaledDuration} min</Text>
-                )}
-              </View>
+            <View style={styles.sectionTitleRow}>
+              <Text style={styles.sectionBullet}>◆</Text>
+              <Text style={styles.sectionTitle}>Preparación</Text>
             </View>
-          ))}
-        </View>
+            {hasProgress && (
+              <TouchableOpacity onPress={resetChecklist}>
+                <Text style={styles.resetChecklistLink}>Reiniciar progreso</Text>
+              </TouchableOpacity>
+            )}
+          </View>
 
-        <View style={{ height: 40 }} />
+          {scaledSteps.map((step, i) => {
+            const isCompleted = completedSteps.has(i);
+            return (
+              <TouchableOpacity
+                key={i}
+                style={[styles.stepCard, isCompleted && styles.stepCardCompleted]}
+                onPress={() => toggleStepComplete(i)}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.stepNumber, isCompleted && styles.stepNumberCompleted]}>
+                  {isCompleted ? (
+                    <Text style={styles.stepNumberCheck}>✓</Text>
+                  ) : (
+                    <Text style={styles.stepNumberText}>{i + 1}</Text>
+                  )}
+                </View>
+                <View style={styles.stepContent}>
+                  <Text
+                    style={[
+                      styles.stepDescription,
+                      isCompleted && styles.stepDescriptionCompleted,
+                    ]}
+                  >
+                    {step.description}
+                  </Text>
+                  {step.scaledDuration != null && step.scaledDuration > 0 && (
+                    <View style={styles.stepTimerPill}>
+                      <Text style={styles.stepTimerText}>⏱ {step.scaledDuration} min</Text>
+                    </View>
+                  )}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </ScrollView>
 
+      {/* Floating AI Assistant FAB with Recipe Context */}
       <TouchableOpacity
-        style={[styles.chatFab, { bottom: 24 + insets.bottom }]}
+        style={[styles.chatFab, { bottom: Math.max(20, insets.bottom + 12) }]}
         onPress={() => setChatModalVisible(true)}
-        activeOpacity={0.8}
+        activeOpacity={0.85}
       >
-        <Text style={styles.chatFabText}>✦</Text>
+        <Text style={styles.chatFabIcon}>✦</Text>
+        <Text style={styles.chatFabLabel}>Chef IA</Text>
       </TouchableOpacity>
 
       <Modal
@@ -275,69 +388,76 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: spacing.md,
+    paddingVertical: spacing.sm,
   },
   backBtn: {
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.xs,
   },
   backBtnText: {
     color: colors.primaryDark,
-    fontSize: fontSize.md,
-    fontWeight: '600',
+    fontSize: fontSize.sm + 1,
+    fontWeight: '700',
     fontFamily: fonts.body,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
   },
-  shareBtn: {
-    padding: spacing.sm,
-  },
-  shareBtnText: {
-    fontSize: 20,
-  },
-  editBtn: {
-    padding: spacing.sm,
-  },
-  editBtnText: {
-    fontSize: 20,
+  actionIconButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...shadows.sm,
   },
   deleteBtn: {
-    padding: spacing.sm,
+    borderColor: '#F3D5D0',
   },
-  deleteBtnText: {
-    fontSize: 20,
+  actionIconText: {
+    fontSize: 16,
   },
   notFound: {
     fontSize: fontSize.lg,
-    fontFamily: fonts.body,
+    fontFamily: fonts.heading,
     color: colors.textSecondary,
     marginBottom: spacing.md,
   },
+  backLinkBtn: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: borderRadius.full,
+  },
   backLink: {
-    color: colors.primaryDark,
-    fontWeight: '600',
+    color: colors.white,
+    fontWeight: '700',
     fontFamily: fonts.body,
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
   },
   recipeName: {
-    fontSize: fontSize.hero,
+    fontSize: fontSize.xxl + 4,
     fontFamily: fonts.display,
     fontWeight: '700',
     color: colors.text,
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
     textAlign: 'center',
+    lineHeight: 34,
   },
   flourish: {
     textAlign: 'center',
     fontSize: 16,
     color: colors.primaryLight,
     marginTop: spacing.xs,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
   description: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm + 1,
     fontFamily: fonts.body,
     color: colors.textSecondary,
     textAlign: 'center',
@@ -347,39 +467,51 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-around',
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderRadius: borderRadius.md,
-    padding: spacing.md,
-    marginTop: spacing.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    marginTop: spacing.md,
     borderWidth: 1,
     borderColor: colors.borderSoft,
     ...shadows.sm,
-    gap: spacing.lg,
   },
   metaItem: {
     alignItems: 'center',
+    flex: 1,
   },
   metaDivider: {
     width: 1,
-    height: 30,
+    height: 28,
     backgroundColor: colors.borderSoft,
   },
+  diffBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: borderRadius.full,
+    marginBottom: 2,
+  },
+  diffText: {
+    fontSize: 11,
+    fontWeight: '700',
+    fontFamily: fonts.body,
+  },
   metaValue: {
-    fontSize: fontSize.lg,
+    fontSize: fontSize.md + 1,
     fontWeight: '700',
     fontFamily: fonts.heading,
     color: colors.primaryDark,
   },
   metaLabel: {
-    fontSize: fontSize.xs,
+    fontSize: 11,
     fontFamily: fonts.body,
     color: colors.textSecondary,
     marginTop: 2,
   },
   servingSection: {
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: borderRadius.md,
     padding: spacing.md,
@@ -387,126 +519,222 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSoft,
     ...shadows.sm,
   },
-  scaleNote: {
-    textAlign: 'center',
-    fontSize: fontSize.sm,
+  servingHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+  },
+  sectionSubtitle: {
+    fontSize: fontSize.xs + 1,
+    fontFamily: fonts.body,
+    fontWeight: '700',
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  resetServingLink: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
     color: colors.primaryDark,
     fontWeight: '600',
-    fontFamily: fonts.body,
-    marginTop: spacing.sm,
   },
   section: {
-    marginTop: spacing.xl,
+    marginTop: spacing.lg + 2,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm + 2,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
-    marginBottom: spacing.md,
   },
   sectionBullet: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.primary,
   },
   sectionTitle: {
-    fontSize: fontSize.xl,
+    fontSize: fontSize.lg + 1,
     fontFamily: fonts.heading,
     fontWeight: '700',
     color: colors.text,
+  },
+  checklistHint: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    color: colors.textLight,
+    fontStyle: 'italic',
+  },
+  resetChecklistLink: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    fontWeight: '600',
+    color: colors.error,
   },
   groupSection: {
     marginBottom: spacing.sm,
   },
   groupName: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs,
     fontWeight: '700',
     fontFamily: fonts.body,
     color: colors.primaryDark,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: spacing.xs,
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
   },
   ingredientRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSoft,
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    marginBottom: spacing.xs + 2,
+  },
+  ingredientRowChecked: {
+    backgroundColor: '#F7FAF4',
+    borderColor: '#D4E2CC',
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: spacing.sm,
+  },
+  checkboxChecked: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  checkmarkText: {
+    color: colors.white,
+    fontSize: 11,
+    fontWeight: '700',
   },
   ingredientName: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm + 1,
     fontFamily: fonts.body,
     color: colors.text,
     flex: 1,
-    marginRight: spacing.md,
+    marginRight: spacing.sm,
+  },
+  ingredientNameChecked: {
+    color: colors.textLight,
+    textDecorationLine: 'line-through',
   },
   optional: {
     color: colors.textLight,
     fontStyle: 'italic',
   },
   ingredientQty: {
-    fontSize: fontSize.md,
-    fontWeight: '600',
+    fontSize: fontSize.sm + 1,
+    fontWeight: '700',
     fontFamily: fonts.body,
     color: colors.text,
   },
   ingredientQtyScaled: {
     color: colors.primaryDark,
   },
-  stepRow: {
+  ingredientQtyChecked: {
+    color: colors.textLight,
+    textDecorationLine: 'line-through',
+  },
+  stepCard: {
     flexDirection: 'row',
-    marginBottom: spacing.md,
-    gap: spacing.sm,
+    marginBottom: spacing.sm + 2,
+    gap: spacing.sm + 2,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    ...shadows.sm,
+  },
+  stepCardCompleted: {
+    backgroundColor: '#F9FAF7',
+    borderColor: '#DDE6D7',
   },
   stepNumber: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 2,
   },
+  stepNumberCompleted: {
+    backgroundColor: colors.success,
+  },
   stepNumberText: {
     color: colors.white,
     fontWeight: '700',
     fontFamily: fonts.body,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs,
+  },
+  stepNumberCheck: {
+    color: colors.white,
+    fontWeight: '700',
+    fontSize: 13,
   },
   stepContent: {
     flex: 1,
   },
   stepDescription: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm + 1,
     fontFamily: fonts.body,
     color: colors.text,
     lineHeight: 22,
   },
-  stepDuration: {
-    fontSize: fontSize.sm,
+  stepDescriptionCompleted: {
+    color: colors.textSecondary,
+  },
+  stepTimerPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: borderRadius.full,
+    marginTop: spacing.xs + 2,
+  },
+  stepTimerText: {
+    fontSize: 11,
     fontFamily: fonts.body,
     color: colors.textSecondary,
-    marginTop: 4,
     fontWeight: '600',
   },
   chatFab: {
     position: 'absolute',
-    bottom: 24,
     right: 16,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.primary,
-    justifyContent: 'center',
+    flexDirection: 'row',
     alignItems: 'center',
-    ...shadows.md,
-    elevation: 6,
+    gap: 6,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 4,
+    borderRadius: borderRadius.full,
+    backgroundColor: colors.primary,
+    ...shadows.lg,
+    elevation: 8,
   },
-  chatFabText: {
+  chatFabIcon: {
     color: colors.white,
-    fontSize: 24,
+    fontSize: 16,
+  },
+  chatFabLabel: {
+    color: colors.white,
+    fontSize: fontSize.sm,
     fontWeight: '700',
+    fontFamily: fonts.body,
   },
 });

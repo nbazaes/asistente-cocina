@@ -64,10 +64,14 @@ export function DirectShareModal({ visible, recipe, onClose }: DirectShareModalP
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.modalCard}>
+          <View style={styles.topHandleBar}>
+            <View style={styles.topHandle} />
+          </View>
           <View style={styles.header}>
+            <Text style={styles.flourish}>✦</Text>
             <Text style={styles.title}>Compartir Receta</Text>
             <Text style={styles.subtitle}>
-              Envía "{recipe.name}" a tus amigos o familiares
+              Envía "{recipe.name}" a tus contactos directamente
             </Text>
           </View>
 
@@ -75,29 +79,29 @@ export function DirectShareModal({ visible, recipe, onClose }: DirectShareModalP
             <Text style={styles.codeLabel}>Código de Receta</Text>
             <Text style={styles.codeText}>{recipe.shareCode || 'COCINA-...'}</Text>
             <Text style={styles.codeHint}>
-              Tu contacto puede ingresar este código en su app para importar la receta directamente.
+              Cualquier usuario con la app puede ingresar este código para importar la receta completa con sus ingredientes y pasos.
             </Text>
           </View>
 
           <View style={styles.actions}>
-            <TouchableOpacity style={styles.shareBtn} onPress={handleNativeShare}>
-              <Text style={styles.shareBtnText}>Compartir por WhatsApp / Apps</Text>
+            <TouchableOpacity style={styles.shareBtn} onPress={handleNativeShare} activeOpacity={0.85}>
+              <Text style={styles.shareBtnText}>📤 Compartir por WhatsApp u otras Apps</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.copyBtn} onPress={handleCopyCode}>
+            <TouchableOpacity style={styles.copyBtn} onPress={handleCopyCode} activeOpacity={0.8}>
               <Text style={styles.copyBtnText}>
-                {copiedCode ? '✓ ¡Código copiado!' : 'Copiar solo el código'}
+                {copiedCode ? '✓ ¡Código copiado al portapapeles!' : '📋 Copiar solo el código'}
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.copySecondaryBtn} onPress={handleCopyFull}>
+            <TouchableOpacity style={styles.copySecondaryBtn} onPress={handleCopyFull} activeOpacity={0.7}>
               <Text style={styles.copySecondaryBtnText}>
-                {copiedAll ? '✓ ¡Datos completos copiados!' : 'Copiar código con datos completos'}
+                {copiedAll ? '✓ ¡Datos completos copiados!' : 'Copiar receta con texto completo'}
               </Text>
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
+          <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
             <Text style={styles.closeBtnText}>Cerrar</Text>
           </TouchableOpacity>
         </View>
@@ -109,7 +113,7 @@ export function DirectShareModal({ visible, recipe, onClose }: DirectShareModalP
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'flex-end',
   },
   modalCard: {
@@ -117,13 +121,28 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: borderRadius.xl,
     borderTopRightRadius: borderRadius.xl,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
+    paddingTop: spacing.sm,
     paddingBottom: Platform.OS === 'ios' ? spacing.xxl : spacing.lg,
     ...shadows.lg,
   },
+  topHandleBar: {
+    alignItems: 'center',
+    paddingVertical: spacing.xs + 2,
+  },
+  topHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.borderSoft,
+  },
   header: {
     alignItems: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  flourish: {
+    fontSize: 16,
+    color: colors.primaryLight,
+    marginBottom: 2,
   },
   title: {
     fontSize: fontSize.xxl,
@@ -138,31 +157,32 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: spacing.xs,
+    fontStyle: 'italic',
   },
   codeCard: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderSoft,
     borderRadius: borderRadius.lg,
-    padding: spacing.lg,
+    padding: spacing.md,
     alignItems: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
     ...shadows.sm,
   },
   codeLabel: {
-    fontSize: fontSize.xs,
+    fontSize: 11,
     fontFamily: fonts.body,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: spacing.xs,
   },
   codeText: {
-    fontSize: fontSize.xxl,
-    fontFamily: fonts.display,
+    fontSize: fontSize.xxl + 2,
+    fontFamily: fonts.heading,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryDark,
     letterSpacing: 2,
     marginVertical: spacing.xs,
   },
@@ -172,55 +192,57 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: spacing.xs,
+    lineHeight: 16,
   },
   actions: {
     gap: spacing.sm,
   },
   shareBtn: {
     backgroundColor: colors.primary,
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.md,
     paddingVertical: spacing.md,
     alignItems: 'center',
     ...shadows.sm,
   },
   shareBtnText: {
-    color: colors.surface,
-    fontSize: fontSize.md,
+    color: colors.white,
+    fontSize: fontSize.sm + 1,
     fontFamily: fonts.body,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   copyBtn: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.primary,
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.md,
     paddingVertical: spacing.md,
     alignItems: 'center',
   },
   copyBtnText: {
-    color: colors.primary,
-    fontSize: fontSize.md,
+    color: colors.primaryDark,
+    fontSize: fontSize.sm + 1,
     fontFamily: fonts.body,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   copySecondaryBtn: {
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
     alignItems: 'center',
   },
   copySecondaryBtnText: {
-    fontSize: fontSize.xs,
+    fontSize: fontSize.xs + 1,
     fontFamily: fonts.body,
     fontWeight: '600',
     color: colors.textSecondary,
   },
   closeBtn: {
     alignItems: 'center',
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
     paddingVertical: spacing.sm,
   },
   closeBtnText: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs + 1,
     fontFamily: fonts.body,
     color: colors.textSecondary,
+    textDecorationLine: 'underline',
   },
 });

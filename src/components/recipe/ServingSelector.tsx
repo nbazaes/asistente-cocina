@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { colors, borderRadius, fonts } from '../../theme';
+import { colors, borderRadius, fonts, shadows, spacing } from '../../theme';
 
 interface ServingSelectorProps {
   value: number;
@@ -10,7 +10,13 @@ interface ServingSelectorProps {
   max?: number;
 }
 
-export function ServingSelector({ value, onChange, baseServing, min = 1, max = 20 }: ServingSelectorProps) {
+export function ServingSelector({
+  value,
+  onChange,
+  baseServing,
+  min = 1,
+  max = 24,
+}: ServingSelectorProps) {
   const decrease = () => {
     if (value > min) onChange(value - 1);
   };
@@ -20,6 +26,7 @@ export function ServingSelector({ value, onChange, baseServing, min = 1, max = 2
   };
 
   const isScaled = value !== baseServing;
+  const ratio = (value / baseServing).toFixed(1);
 
   return (
     <View style={styles.container}>
@@ -35,8 +42,15 @@ export function ServingSelector({ value, onChange, baseServing, min = 1, max = 2
       <View style={styles.valueContainer}>
         <Text style={[styles.value, isScaled && styles.valueScaled]}>{value}</Text>
         <Text style={styles.label}>
-          {isScaled ? `de ${baseServing}` : 'personas'}
+          {value === 1 ? 'porción' : 'porciones'}
         </Text>
+        {isScaled ? (
+          <View style={styles.ratioPill}>
+            <Text style={styles.ratioText}>×{ratio}</Text>
+          </View>
+        ) : (
+          <Text style={styles.baseLabel}>(base original)</Text>
+        )}
       </View>
 
       <TouchableOpacity
@@ -56,7 +70,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 24,
+    gap: spacing.lg,
+    paddingVertical: spacing.xs,
   },
   btn: {
     width: 44,
@@ -65,25 +80,28 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
+    ...shadows.sm,
   },
   btnDisabled: {
-    backgroundColor: colors.borderSoft,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
   },
   btnText: {
     color: colors.white,
-    fontSize: 24,
-    fontWeight: '600',
-    lineHeight: 26,
+    fontSize: 22,
+    fontWeight: '700',
+    lineHeight: 24,
   },
   btnTextDisabled: {
     color: colors.textLight,
   },
   valueContainer: {
     alignItems: 'center',
-    minWidth: 60,
+    minWidth: 90,
   },
   value: {
-    fontSize: 38,
+    fontSize: 34,
     fontWeight: '700',
     fontFamily: fonts.heading,
     color: colors.text,
@@ -96,5 +114,25 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     color: colors.textSecondary,
     marginTop: -2,
+    fontWeight: '500',
+  },
+  ratioPill: {
+    marginTop: 3,
+    backgroundColor: '#EBF3E6',
+    paddingHorizontal: 8,
+    paddingVertical: 1,
+    borderRadius: borderRadius.full,
+  },
+  ratioText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#5D7C4A',
+    fontFamily: fonts.body,
+  },
+  baseLabel: {
+    fontSize: 10,
+    fontFamily: fonts.body,
+    color: colors.textLight,
+    marginTop: 3,
   },
 });

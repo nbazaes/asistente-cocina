@@ -9,15 +9,39 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useUser } from '@clerk/expo';
 import { useRepositories } from '../../src/data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../src/stores/useRecipeStore';
 import { RecipeCard } from '../../src/components/recipe/RecipeCard';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
-import type { Recipe } from '../../src/data/models';
+
+function getTimeContext(): { greeting: string; phrase: string; emoji: string } {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) {
+    return {
+      greeting: 'Buenos días',
+      phrase: '¿Qué preparamos para empezar el día?',
+      emoji: '☀️',
+    };
+  }
+  if (hour >= 12 && hour < 19) {
+    return {
+      greeting: 'Buenas tardes',
+      phrase: 'El aroma de la cocina te espera',
+      emoji: '🍳',
+    };
+  }
+  return {
+    greeting: 'Buenas noches',
+    phrase: 'Cenas ligeras y deliciosas para hoy',
+    emoji: '✨',
+  };
+}
 
 export default function DashboardScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { user, isSignedIn } = useUser();
   const { recipeRepository } = useRepositories();
   const { recipes, loading, loadRecipes } = useRecipeStore();
 
@@ -25,23 +49,27 @@ export default function DashboardScreen() {
     loadRecipes(recipeRepository);
   }, []);
 
+  const timeCtx = useMemo(() => getTimeContext(), []);
+
   const suggestions = useMemo(() => {
     if (recipes.length === 0) return [];
     const shuffled = [...recipes].sort(() => 0.5 - Math.random());
-    return shuffled.slice(0, 3);
+    return shuffled.slice(0, 4);
   }, [recipes]);
 
   const { dishes, desserts, bakery } = useMemo(() => {
     return {
-      dishes: recipes.filter(r => r.type === 'dish'),
-      desserts: recipes.filter(r => r.type === 'dessert' || r.type === 'bakery'),
-      bakery: recipes.filter(r => r.type === 'bakery'),
+      dishes: recipes.filter((r) => r.type === 'dish'),
+      desserts: recipes.filter((r) => r.type === 'dessert' || r.type === 'bakery'),
+      bakery: recipes.filter((r) => r.type === 'bakery'),
     };
   }, [recipes]);
 
+  const firstName = isSignedIn && user ? (user.firstName || user.fullName?.split(' ')[0] || '') : '';
+
   if (loading) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={[styles.container, { paddingTop: insets.top, justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -50,14 +78,19 @@ export default function DashboardScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <Text style={styles.flourish}>✦</Text>
-        <Text style={styles.greeting}>Bon appétit</Text>
-        <Text style={styles.subtitle}>¿Qué horneamos hoy?</Text>
+        {/* Header / Hero */}
+        <View style={styles.header}>
+          <Text style={styles.flourish}>✦</Text>
+          <Text style={styles.greeting}>
+            {timeCtx.greeting}{firstName ? `, ${firstName}` : ''}
+          </Text>
+          <Text style={styles.subtitle}>{timeCtx.phrase}</Text>
 
-        <View style={styles.divider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerDot}>•</Text>
-          <View style={styles.dividerLine} />
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerDot}>•</Text>
+            <View style={styles.dividerLine} />
+          </View>
         </View>
 
         {/* Quick actions */}
@@ -67,7 +100,7 @@ export default function DashboardScreen() {
             onPress={() => router.push('/recipe/add')}
             activeOpacity={0.85}
           >
-            <View style={[styles.actionIconCircle, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
+            <View style={styles.actionIconCircle}>
               <Text style={styles.actionIcon}>+</Text>
             </View>
             <Text style={styles.actionLabel}>Nueva{'\n'}Receta</Text>
@@ -78,7 +111,7 @@ export default function DashboardScreen() {
             onPress={() => router.push('/recipes' as any)}
             activeOpacity={0.85}
           >
-            <View style={[styles.actionIconCircle, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
+            <View style={styles.actionIconCircle}>
               <Text style={styles.actionIcon}>👨‍🍳</Text>
             </View>
             <Text style={styles.actionLabel}>¡A{'\n'}Cocinar!</Text>
@@ -89,22 +122,29 @@ export default function DashboardScreen() {
             onPress={() => router.push('/chatbot')}
             activeOpacity={0.85}
           >
-            <View style={[styles.actionIconCircle, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
-              <Text style={styles.actionIcon}>🤖</Text>
+            <View style={styles.actionIconCircle}>
+              <Text style={styles.actionIcon}>✦</Text>
             </View>
             <Text style={styles.actionLabel}>Chef{'\n'}IA</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Suggestions */}
+        {/* Suggestions Section */}
         {suggestions.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionBullet}>◆</Text>
-              <Text style={styles.sectionTitle}>Sugerencias del día</Text>
+              <View style={styles.sectionTitleRow}>
+                <Text style={styles.sectionBullet}>◆</Text>
+                <Text style={styles.sectionTitle}>Sugerencias del día</Text>
+              </View>
+              <Text style={styles.sectionCountPill}>{suggestions.length}</Text>
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScroll}>
-              {suggestions.map(recipe => (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalScroll}
+            >
+              {suggestions.map((recipe) => (
                 <RecipeCard
                   key={recipe.id}
                   recipe={recipe}
@@ -116,15 +156,22 @@ export default function DashboardScreen() {
           </View>
         )}
 
-        {/* Type sections */}
+        {/* Main Dishes Section */}
         {dishes.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionBullet}>◆</Text>
-              <Text style={styles.sectionTitle}>Platos principales</Text>
+              <View style={styles.sectionTitleRow}>
+                <Text style={styles.sectionBullet}>◆</Text>
+                <Text style={styles.sectionTitle}>Platos principales</Text>
+              </View>
+              <Text style={styles.sectionCountPill}>{dishes.length}</Text>
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScroll}>
-              {dishes.slice(0, 5).map(recipe => (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalScroll}
+            >
+              {dishes.slice(0, 6).map((recipe) => (
                 <RecipeCard
                   key={recipe.id}
                   recipe={recipe}
@@ -136,14 +183,22 @@ export default function DashboardScreen() {
           </View>
         )}
 
+        {/* Desserts & Bakery Section */}
         {(desserts.length > 0 || bakery.length > 0) && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionBullet}>◆</Text>
-              <Text style={styles.sectionTitle}>Postres & repostería</Text>
+              <View style={styles.sectionTitleRow}>
+                <Text style={styles.sectionBullet}>◆</Text>
+                <Text style={styles.sectionTitle}>Postres & repostería</Text>
+              </View>
+              <Text style={styles.sectionCountPill}>{[...desserts, ...bakery].length}</Text>
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScroll}>
-              {[...desserts, ...bakery].slice(0, 5).map(recipe => (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalScroll}
+            >
+              {[...desserts, ...bakery].slice(0, 6).map((recipe) => (
                 <RecipeCard
                   key={recipe.id}
                   recipe={recipe}
@@ -155,15 +210,18 @@ export default function DashboardScreen() {
           </View>
         )}
 
+        {/* Empty State */}
         {recipes.length === 0 && (
           <View style={styles.emptyState}>
-            <Text style={styles.emptyIcon}>🧁</Text>
-            <Text style={styles.emptyTitle}>Aún no tienes recetas</Text>
-            <Text style={styles.emptyText}>Crea tu primera receta y empieza a cocinar</Text>
+            <View style={styles.emptyIconCircle}>
+              <Text style={styles.emptyIcon}>🧁</Text>
+            </View>
+            <Text style={styles.emptyTitle}>Tu recetario está vacío</Text>
+            <Text style={styles.emptyText}>Crea o importa tu primera receta y empieza a cocinar</Text>
             <TouchableOpacity
               style={styles.addButton}
               onPress={() => router.push('/recipe/add')}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               <Text style={styles.addButtonText}>Crear mi primera receta</Text>
             </TouchableOpacity>
@@ -183,23 +241,28 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.lg,
+    paddingTop: spacing.md,
+  },
+  header: {
+    alignItems: 'center',
+    marginBottom: spacing.xs,
   },
   flourish: {
     textAlign: 'center',
-    fontSize: 20,
-    color: colors.primaryLight,
-    marginBottom: spacing.sm,
+    fontSize: 18,
+    color: colors.primary,
+    marginBottom: spacing.xs,
   },
   greeting: {
-    fontSize: fontSize.hero,
+    fontSize: fontSize.xxl + 2,
     fontFamily: fonts.display,
     color: colors.text,
     textAlign: 'center',
-    letterSpacing: 0.5,
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
   subtitle: {
-    fontSize: fontSize.lg,
+    fontSize: fontSize.md,
     fontFamily: fonts.body,
     color: colors.textSecondary,
     textAlign: 'center',
@@ -211,11 +274,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
     gap: spacing.sm,
   },
   dividerLine: {
-    width: 40,
+    width: 48,
     height: 1,
     backgroundColor: colors.borderSoft,
   },
@@ -226,29 +289,31 @@ const styles = StyleSheet.create({
   actionsRow: {
     flexDirection: 'row',
     gap: spacing.sm,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
   actionCard: {
     flex: 1,
     borderRadius: borderRadius.lg,
-    paddingVertical: spacing.sm + 4,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.xs + 2,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 96,
+    minHeight: 100,
     ...shadows.md,
   },
   actionIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255,255,255,0.22)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   actionIcon: {
-    fontSize: 18,
+    fontSize: 20,
     color: colors.white,
+    fontWeight: '700',
   },
   actionLabel: {
     fontSize: fontSize.xs + 1,
@@ -259,16 +324,21 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   section: {
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg + 4,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: spacing.sm,
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm + 2,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
   },
   sectionBullet: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.primary,
   },
   sectionTitle: {
@@ -277,42 +347,72 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.text,
   },
+  sectionCountPill: {
+    fontSize: 11,
+    fontFamily: fonts.body,
+    fontWeight: '700',
+    color: colors.textSecondary,
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: borderRadius.full,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+  },
   horizontalScroll: {
     gap: spacing.sm,
     paddingRight: spacing.md,
+    paddingVertical: 4,
   },
   emptyState: {
     alignItems: 'center',
-    paddingVertical: spacing.xxl * 2,
+    paddingVertical: spacing.xxl,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    paddingHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    ...shadows.sm,
   },
-  emptyIcon: {
-    fontSize: 48,
+  emptyIconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.surfaceButter,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: spacing.md,
   },
+  emptyIcon: {
+    fontSize: 36,
+  },
   emptyTitle: {
-    fontSize: fontSize.xl,
+    fontSize: fontSize.lg + 2,
     fontFamily: fonts.heading,
     color: colors.text,
     fontWeight: '700',
     marginBottom: spacing.xs,
   },
   emptyText: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     fontFamily: fonts.body,
     color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
     marginBottom: spacing.lg,
   },
   addButton: {
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.sm + 6,
+    paddingVertical: spacing.sm + 4,
     borderRadius: borderRadius.full,
     ...shadows.sm,
   },
   addButtonText: {
     color: colors.white,
     fontWeight: '700',
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm + 1,
     fontFamily: fonts.body,
   },
 });

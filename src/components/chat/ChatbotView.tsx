@@ -506,6 +506,23 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
     setDismissedOffers((prev) => new Set(prev).add(msgId));
   }, []);
 
+  const QUICK_SUGGESTIONS_RECIPE = [
+    '¿Qué puedo sustituir si me falta un ingrediente?',
+    '¿Cómo sé cuándo está en su punto?',
+    '¿Algún tip para que quede más sabroso?',
+  ];
+
+  const QUICK_SUGGESTIONS_GENERAL = [
+    '¿Qué preparo para una cena rápida?',
+    'Sugerencias con pollo y verduras',
+    'Consejos para un bizcocho esponjoso',
+    '¿Cómo organizar el menú de la semana?',
+  ];
+
+  const handleSuggestionPress = (prompt: string) => {
+    setInput(prompt);
+  };
+
   const renderMessage = ({ item }: { item: Message }) => {
     if (item.role === 'system') {
       return renderToolResults(item.toolResults);
@@ -518,10 +535,10 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
     const showOfferButtons = !isUser && !!offer && !dismissedOffers.has(item.id);
 
     return (
-      <View>
+      <View style={styles.messageWrapper}>
         {isUser ? (
           <View style={[styles.bubbleRow, styles.bubbleRowUser]}>
-            <View style={[styles.bubble, styles.bubbleUser]}>
+            <View style={[styles.bubble, styles.bubbleUser, shadows.sm]}>
               {item.imageDataUri ? (
                 <Image source={{ uri: item.imageDataUri }} style={styles.messageImage} />
               ) : null}
@@ -531,28 +548,35 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
             </View>
           </View>
         ) : (
-          <View style={styles.bubbleRow}>
-            <View style={[styles.bubble, styles.bubbleAI]}>
+          <View style={styles.bubbleRowAI}>
+            <View style={styles.chefAvatarPill}>
+              <Text style={styles.chefAvatarIcon}>🧑‍🍳</Text>
+              <Text style={styles.chefAvatarLabel}>Chef IA</Text>
+            </View>
+            <View style={[styles.bubble, styles.bubbleAI, shadows.sm]}>
               <MarkdownText style={styles.bubbleText}>{displayContent}</MarkdownText>
             </View>
           </View>
         )}
         {showOfferButtons && offer && (
-          <View style={styles.offerRow}>
-            <TouchableOpacity
-              style={[styles.offerBtn, styles.offerBtnYes]}
-              onPress={() => handleOfferYes(item.id, offer.query)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.offerBtnYesText}>Sí</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.offerBtn, styles.offerBtnNo]}
-              onPress={() => handleOfferNo(item.id)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.offerBtnNoText}>No</Text>
-            </TouchableOpacity>
+          <View style={styles.offerCard}>
+            <Text style={styles.offerCardText}>💡 ¿Deseas explorar recetas probadas sobre esto?</Text>
+            <View style={styles.offerRow}>
+              <TouchableOpacity
+                style={[styles.offerBtn, styles.offerBtnYes]}
+                onPress={() => handleOfferYes(item.id, offer.query)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.offerBtnYesText}>✓ Sí, buscar recetas</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.offerBtn, styles.offerBtnNo]}
+                onPress={() => handleOfferNo(item.id)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.offerBtnNoText}>✕ No, gracias</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         )}
         {hasToolContent && renderToolResults(item.toolResults!)}
@@ -711,6 +735,25 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
         renderItem={renderMessage}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.messagesList}
+        ListFooterComponent={
+          messages.length <= 1 ? (
+            <View style={styles.suggestionsContainer}>
+              <Text style={styles.suggestionsTitle}>💡 Sugerencias rápidas:</Text>
+              <View style={styles.suggestionsRow}>
+                {(recipeContext ? QUICK_SUGGESTIONS_RECIPE : QUICK_SUGGESTIONS_GENERAL).map((s, idx) => (
+                  <TouchableOpacity
+                    key={idx}
+                    style={styles.suggestionChip}
+                    onPress={() => handleSuggestionPress(s)}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={styles.suggestionChipText}>{s}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          ) : null
+        }
         onContentSizeChange={() =>
           flatListRef.current?.scrollToEnd({ animated: true })
         }
@@ -755,7 +798,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
           style={styles.textInput}
           value={input}
           onChangeText={setInput}
-          placeholder="Pregunta algo, pega un enlace o una imagen..."
+          placeholder="Pregunta algo, pide una receta o sube una foto..."
           placeholderTextColor={colors.textLight}
           multiline
           maxLength={500}
@@ -927,15 +970,42 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     paddingBottom: spacing.sm,
   },
+  messageWrapper: {
+    marginBottom: spacing.sm + 2,
+  },
   bubbleRow: {
     flexDirection: 'row',
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
   bubbleRowUser: {
     justifyContent: 'flex-end',
   },
+  bubbleRowAI: {
+    alignItems: 'flex-start',
+  },
+  chefAvatarPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: borderRadius.full,
+    marginBottom: 4,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+  },
+  chefAvatarIcon: {
+    fontSize: 12,
+  },
+  chefAvatarLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    fontFamily: fonts.body,
+    color: colors.primaryDark,
+  },
   bubble: {
-    maxWidth: '82%',
+    maxWidth: '85%',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 4,
     borderRadius: borderRadius.lg,
@@ -947,32 +1017,43 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: borderRadius.sm,
   },
   bubbleUser: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.primary,
     borderTopRightRadius: borderRadius.sm,
-    borderColor: colors.primaryLight,
+    borderColor: colors.primary,
   },
   bubbleText: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm + 1,
     fontFamily: fonts.body,
     color: colors.text,
     lineHeight: 22,
   },
   bubbleTextUser: {
-    color: colors.primaryDark,
+    color: colors.white,
   },
-  toolResultsContainer: {
+  offerCard: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.md,
+    padding: spacing.sm + 2,
     marginTop: spacing.xs,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    ...shadows.sm,
+  },
+  offerCardText: {
+    fontSize: fontSize.xs + 1,
+    fontFamily: fonts.body,
+    color: colors.text,
+    fontWeight: '600',
+    marginBottom: spacing.xs,
   },
   offerRow: {
     flexDirection: 'row',
     gap: spacing.sm,
-    marginTop: spacing.xs,
-    marginBottom: spacing.sm,
   },
   offerBtn: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
     borderRadius: borderRadius.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -982,20 +1063,56 @@ const styles = StyleSheet.create({
   },
   offerBtnYesText: {
     color: colors.white,
-    fontSize: fontSize.md,
+    fontSize: fontSize.xs + 1,
     fontWeight: '700',
     fontFamily: fonts.body,
   },
   offerBtnNo: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderSoft,
   },
   offerBtnNoText: {
     color: colors.textSecondary,
-    fontSize: fontSize.md,
+    fontSize: fontSize.xs + 1,
+    fontWeight: '600',
+    fontFamily: fonts.body,
+  },
+  suggestionsContainer: {
+    marginTop: spacing.md,
+    padding: spacing.sm + 2,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+  },
+  suggestionsTitle: {
+    fontSize: fontSize.xs + 1,
     fontWeight: '700',
     fontFamily: fonts.body,
+    color: colors.textSecondary,
+    marginBottom: spacing.sm,
+  },
+  suggestionsRow: {
+    gap: spacing.xs + 2,
+  },
+  suggestionChip: {
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+  },
+  suggestionChipText: {
+    fontSize: fontSize.xs + 1,
+    fontFamily: fonts.body,
+    color: colors.primaryDark,
+    fontWeight: '600',
+  },
+  toolResultsContainer: {
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
   },
   toolCard: {
     backgroundColor: colors.surface,

@@ -191,16 +191,22 @@ export default function SettingsScreen() {
                     {user.primaryEmailAddress?.emailAddress || ''}
                   </Text>
                 </View>
+                <View style={styles.authProviderBadge}>
+                  <Text style={styles.authProviderText}>Clerk</Text>
+                </View>
               </View>
 
               <View style={styles.syncInfoRow}>
-                <Text style={styles.syncInfoLabel}>Estado:</Text>
+                <View style={styles.syncStatusLeft}>
+                  <View style={[styles.statusDot, isSyncing ? styles.statusDotSyncing : styles.statusDotActive]} />
+                  <Text style={styles.syncInfoLabel}>Sincronización en la nube:</Text>
+                </View>
                 <Text style={styles.syncInfoValue}>
                   {isSyncing
                     ? 'Sincronizando...'
                     : lastSyncedAt
-                    ? `Sincronizado (${lastSyncedAt})`
-                    : 'Conectado'}
+                    ? `Al día (${lastSyncedAt})`
+                    : 'Activa'}
                 </Text>
               </View>
 
@@ -211,26 +217,31 @@ export default function SettingsScreen() {
                   style={[styles.syncBtn, isSyncing && { opacity: 0.6 }]}
                   onPress={handleManualSync}
                   disabled={isSyncing}
+                  activeOpacity={0.85}
                 >
                   <Text style={styles.syncBtnText}>
                     {isSyncing ? 'Sincronizando...' : '🔄 Sincronizar ahora'}
                   </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut}>
+                <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut} activeOpacity={0.7}>
                   <Text style={styles.signOutBtnText}>Cerrar Sesión</Text>
                 </TouchableOpacity>
               </View>
             </View>
           ) : (
             <View style={styles.guestCard}>
+              <View style={styles.guestIconCircle}>
+                <Text style={styles.guestIcon}>☁️</Text>
+              </View>
               <Text style={styles.guestTitle}>Modo Local / Invitado</Text>
               <Text style={styles.guestSubtitle}>
-                Inicia sesión con tu cuenta para respaldar tus recetas en la nube y compartirlas.
+                Inicia sesión con tu cuenta de Clerk para respaldar tus recetas en la nube, compartirlas mediante códigos y sincronizar tus dispositivos.
               </Text>
               <TouchableOpacity
                 style={styles.loginBtn}
                 onPress={() => setAuthModalVisible(true)}
+                activeOpacity={0.85}
               >
                 <Text style={styles.loginBtnText}>Iniciar Sesión / Crear Cuenta</Text>
               </TouchableOpacity>
@@ -567,6 +578,20 @@ const styles = StyleSheet.create({
   accountDetails: {
     flex: 1,
   },
+  authProviderBadge: {
+    backgroundColor: '#EBF3E6',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: borderRadius.full,
+    borderWidth: 1,
+    borderColor: '#D4E2CC',
+  },
+  authProviderText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#5D7C4A',
+    fontFamily: fonts.body,
+  },
   accountName: {
     fontSize: fontSize.md,
     fontWeight: '700',
@@ -583,10 +608,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.xs + 2,
     borderTopWidth: 1,
     borderTopColor: colors.borderSoft,
     marginTop: spacing.xs,
+  },
+  syncStatusLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  statusDotActive: {
+    backgroundColor: colors.success,
+  },
+  statusDotSyncing: {
+    backgroundColor: colors.warning,
   },
   syncInfoLabel: {
     fontSize: fontSize.xs,
@@ -644,20 +685,32 @@ const styles = StyleSheet.create({
   guestCard: {
     backgroundColor: colors.surfaceAlt,
     borderRadius: borderRadius.md,
-    padding: spacing.md,
+    padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.borderSoft,
     alignItems: 'center',
   },
+  guestIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.surfaceButter,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  guestIcon: {
+    fontSize: 28,
+  },
   guestTitle: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.md + 1,
     fontFamily: fonts.heading,
     fontWeight: '700',
     color: colors.text,
     marginBottom: spacing.xs,
   },
   guestSubtitle: {
-    fontSize: fontSize.xs,
+    fontSize: fontSize.xs + 1,
     fontFamily: fonts.body,
     color: colors.textSecondary,
     textAlign: 'center',
@@ -667,14 +720,14 @@ const styles = StyleSheet.create({
   loginBtn: {
     backgroundColor: colors.primary,
     borderRadius: borderRadius.full,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm + 4,
     alignItems: 'center',
     ...shadows.sm,
   },
   loginBtnText: {
     color: colors.white,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.sm + 1,
     fontWeight: '700',
     fontFamily: fonts.body,
   },

@@ -38,14 +38,18 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={[styles.container, { paddingTop: insets.top }]}>
+        <View style={styles.topHandleBar}>
+          <View style={styles.topHandle} />
+        </View>
+
         <View style={styles.header}>
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+          <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Text style={styles.closeBtnText}>✕</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle} numberOfLines={1}>
             {recipe.name}
           </Text>
-          <TouchableOpacity onPress={() => onSave(recipe, importUrl)} style={styles.saveBtn}>
+          <TouchableOpacity onPress={() => onSave(recipe, importUrl)} style={styles.saveBtn} activeOpacity={0.8}>
             <Text style={styles.saveBtnText}>Guardar</Text>
           </TouchableOpacity>
         </View>
@@ -53,14 +57,14 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
         {importUrl ? (
           <View style={styles.importBanner}>
             <Text style={styles.importBannerText}>
-              Importada de {new URL(importUrl).hostname}
+              🌐 Importada desde {new URL(importUrl).hostname}
             </Text>
           </View>
         ) : null}
 
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <Text style={styles.recipeName}>{recipe.name}</Text>
-          <Text style={styles.flourish}>✦</Text>
+          <Text style={styles.flourish}>✦ ✦ ✦</Text>
 
           {recipe.description ? (
             <Text style={styles.description}>{recipe.description}</Text>
@@ -83,11 +87,11 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
             </View>
           </View>
 
-          {recipe.tags.length > 0 ? (
+          {recipe.tags && recipe.tags.length > 0 ? (
             <View style={styles.tagsRow}>
               {recipe.tags.map((tag, i) => (
                 <View key={i} style={styles.tag}>
-                  <Text style={styles.tagText}>{tag}</Text>
+                  <Text style={styles.tagText}>#{tag}</Text>
                 </View>
               ))}
             </View>
@@ -97,6 +101,9 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionBullet}>◆</Text>
               <Text style={styles.sectionTitle}>Ingredientes</Text>
+              <View style={styles.countBadge}>
+                <Text style={styles.countBadgeText}>{recipe.ingredients.length}</Text>
+              </View>
             </View>
             {grouped.map((group, gi) => (
               <View key={gi} style={styles.groupSection}>
@@ -122,6 +129,9 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionBullet}>◆</Text>
               <Text style={styles.sectionTitle}>Preparación</Text>
+              <View style={styles.countBadge}>
+                <Text style={styles.countBadgeText}>{recipe.steps.length}</Text>
+              </View>
             </View>
             {recipe.steps.map((step, i) => (
               <View key={i} style={styles.stepRow}>
@@ -138,16 +148,16 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
             ))}
           </View>
 
-          <View style={{ height: spacing.lg }} />
+          <View style={{ height: spacing.xl }} />
         </ScrollView>
 
         <View style={[styles.bottomBar, { paddingBottom: spacing.md + insets.bottom }]}>
           <TouchableOpacity
             style={styles.bottomSaveBtn}
             onPress={() => onSave(recipe, importUrl)}
-            activeOpacity={0.8}
+            activeOpacity={0.85}
           >
-            <Text style={styles.bottomSaveBtnText}>Guardar receta</Text>
+            <Text style={styles.bottomSaveBtnText}>💾 Guardar en mi recetario</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -175,6 +185,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  topHandleBar: {
+    alignItems: 'center',
+    paddingVertical: spacing.xs,
+  },
+  topHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.borderSoft,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -185,9 +205,9 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.borderSoft,
   },
   closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSoft,
@@ -195,9 +215,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   closeBtnText: {
-    fontSize: 16,
+    fontSize: 14,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   headerTitle: {
     flex: 1,
@@ -211,7 +231,7 @@ const styles = StyleSheet.create({
   saveBtn: {
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs + 2,
     borderRadius: borderRadius.full,
     ...shadows.sm,
   },
@@ -223,13 +243,13 @@ const styles = StyleSheet.create({
   },
   importBanner: {
     backgroundColor: colors.surfaceMint,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs + 2,
     paddingHorizontal: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.primary,
+    borderBottomColor: 'rgba(74, 124, 89, 0.15)',
   },
   importBannerText: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs,
     fontFamily: fonts.body,
     color: colors.primaryDark,
     textAlign: 'center',
@@ -244,23 +264,25 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.text,
     textAlign: 'center',
+    marginTop: spacing.xs,
   },
   flourish: {
     textAlign: 'center',
-    fontSize: 16,
-    color: colors.primaryLight,
+    fontSize: 12,
+    color: colors.primary,
+    letterSpacing: 4,
     marginTop: spacing.xs,
     marginBottom: spacing.sm,
   },
   description: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     fontFamily: fonts.body,
     color: colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 20,
     fontStyle: 'italic',
     paddingHorizontal: spacing.md,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   metaRow: {
     flexDirection: 'row',
@@ -283,7 +305,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.borderSoft,
   },
   metaValue: {
-    fontSize: fontSize.lg,
+    fontSize: fontSize.md,
     fontWeight: '700',
     fontFamily: fonts.heading,
     color: colors.primaryDark,
@@ -291,7 +313,7 @@ const styles = StyleSheet.create({
   metaLabel: {
     fontSize: fontSize.xs,
     fontFamily: fonts.body,
-    color: colors.textSecondary,
+    color: colors.textLight,
     marginTop: 2,
   },
   tagsRow: {
@@ -302,9 +324,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   tag: {
-    backgroundColor: colors.surfaceRose,
+    backgroundColor: '#F3EFEA',
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: borderRadius.full,
     borderWidth: 1,
     borderColor: colors.borderSoft,
@@ -321,31 +343,44 @@ const styles = StyleSheet.create({
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
+    gap: spacing.xs,
+    marginBottom: spacing.sm,
   },
   sectionBullet: {
-    fontSize: 12,
+    fontSize: 10,
     color: colors.primary,
   },
   sectionTitle: {
-    fontSize: fontSize.lg,
+    fontSize: fontSize.md,
     fontFamily: fonts.heading,
     fontWeight: '700',
     color: colors.text,
   },
+  countBadge: {
+    backgroundColor: colors.surfaceMint,
+    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.xs + 2,
+    paddingVertical: 1,
+    marginLeft: spacing.xs,
+  },
+  countBadgeText: {
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    fontFamily: fonts.body,
+  },
   groupSection: {
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
   groupName: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs,
     fontWeight: '700',
     fontFamily: fonts.body,
     color: colors.primaryDark,
     textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 0.8,
     marginBottom: spacing.xs,
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
   },
   ingredientRow: {
     flexDirection: 'row',
@@ -356,7 +391,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.borderSoft,
   },
   ingredientName: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     fontFamily: fonts.body,
     color: colors.text,
     flex: 1,
@@ -365,12 +400,13 @@ const styles = StyleSheet.create({
   optionalLabel: {
     color: colors.textLight,
     fontStyle: 'italic',
+    fontSize: fontSize.xs,
   },
   ingredientQty: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     fontWeight: '600',
     fontFamily: fonts.body,
-    color: colors.text,
+    color: colors.textSecondary,
   },
   stepRow: {
     flexDirection: 'row',
@@ -378,9 +414,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   stepNumber: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
@@ -390,19 +426,19 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontWeight: '700',
     fontFamily: fonts.body,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs,
   },
   stepContent: {
     flex: 1,
   },
   stepDescription: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     fontFamily: fonts.body,
     color: colors.text,
-    lineHeight: 22,
+    lineHeight: 20,
   },
   stepDuration: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs,
     fontFamily: fonts.body,
     color: colors.textSecondary,
     marginTop: 4,
@@ -415,7 +451,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   bottomSaveBtn: {
-    backgroundColor: colors.success,
+    backgroundColor: colors.primary,
     paddingVertical: spacing.md,
     borderRadius: borderRadius.md,
     alignItems: 'center',

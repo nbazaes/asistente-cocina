@@ -1,8 +1,8 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts } from '../../src/theme';
+import { colors, fonts, borderRadius } from '../../src/theme';
 
 const TAB_ICONS: Record<string, string> = {
   home: '🥐',
@@ -12,9 +12,11 @@ const TAB_ICONS: Record<string, string> = {
 
 function TabIcon({ name, focused }: { name: string; focused: boolean }) {
   return (
-    <Text style={{ fontSize: focused ? 24 : 20, opacity: focused ? 1 : 0.45 }}>
-      {TAB_ICONS[name] ?? '•'}
-    </Text>
+    <View style={[styles.iconContainer, focused && styles.iconContainerFocused]}>
+      <Text style={[styles.iconText, focused && styles.iconTextFocused]}>
+        {TAB_ICONS[name] ?? '•'}
+      </Text>
+    </View>
   );
 }
 
@@ -26,19 +28,20 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primaryDark,
-        tabBarInactiveTintColor: colors.textLight,
+        tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.borderSoft,
           borderTopWidth: 1,
-          height: 64 + insets.bottom,
-          paddingBottom: 10 + insets.bottom,
-          paddingTop: 8,
+          height: 62 + insets.bottom,
+          paddingBottom: Math.max(8, insets.bottom),
+          paddingTop: 6,
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: '600',
+          fontWeight: '700',
           fontFamily: fonts.body,
+          marginTop: 2,
         },
       }}
     >
@@ -66,3 +69,24 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  iconContainer: {
+    width: 38,
+    height: 30,
+    borderRadius: borderRadius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconContainerFocused: {
+    backgroundColor: '#EBF3E6',
+  },
+  iconText: {
+    fontSize: 20,
+    opacity: 0.5,
+  },
+  iconTextFocused: {
+    fontSize: 20,
+    opacity: 1,
+  },
+});

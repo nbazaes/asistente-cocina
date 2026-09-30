@@ -164,8 +164,12 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
         style={styles.modalOverlay}
       >
         <View style={styles.modalCard}>
+          <View style={styles.topHandleBar}>
+            <View style={styles.topHandle} />
+          </View>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
             <View style={styles.header}>
+              <Text style={styles.flourish}>✦</Text>
               <Text style={styles.title}>
                 {mode === 'verify'
                   ? 'Verificar Correo'
@@ -176,7 +180,7 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
               <Text style={styles.subtitle}>
                 {mode === 'verify'
                   ? `Hemos enviado un código a ${email}`
-                  : 'Sincroniza tus recetas en todos tus dispositivos'}
+                  : 'Sincroniza y respalda tus recetas en la nube'}
               </Text>
             </View>
 
@@ -192,7 +196,7 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                 <TextInput
                   style={styles.input}
                   placeholder="123456"
-                  placeholderTextColor={colors.textSecondary}
+                  placeholderTextColor={colors.textLight}
                   value={code}
                   onChangeText={setCode}
                   keyboardType="number-pad"
@@ -203,9 +207,10 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                   style={[styles.primaryBtn, isSubmitting && styles.btnDisabled]}
                   onPress={handleVerifyCode}
                   disabled={isSubmitting}
+                  activeOpacity={0.85}
                 >
                   {isSubmitting ? (
-                    <ActivityIndicator color={colors.surface} />
+                    <ActivityIndicator color={colors.white} />
                   ) : (
                     <Text style={styles.primaryBtnText}>Confirmar y Continuar</Text>
                   )}
@@ -217,8 +222,9 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                     setMode('signup');
                     setErrorMessage(null);
                   }}
+                  activeOpacity={0.7}
                 >
-                  <Text style={styles.textBtnText}>Volver al registro</Text>
+                  <Text style={styles.textBtnText}>← Volver al registro</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -229,11 +235,12 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                     style={[styles.socialBtn, ssoLoading === 'oauth_google' && styles.btnDisabled]}
                     onPress={() => handleSSO('oauth_google')}
                     disabled={isSubmitting}
+                    activeOpacity={0.8}
                   >
                     {ssoLoading === 'oauth_google' ? (
                       <ActivityIndicator size="small" color={colors.text} />
                     ) : (
-                      <Text style={styles.socialBtnText}>Continuar con Google</Text>
+                      <Text style={styles.socialBtnText}>🌐 Continuar con Google</Text>
                     )}
                   </TouchableOpacity>
 
@@ -242,12 +249,13 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                       style={[styles.socialBtn, styles.appleBtn, ssoLoading === 'oauth_apple' && styles.btnDisabled]}
                       onPress={() => handleSSO('oauth_apple')}
                       disabled={isSubmitting}
+                      activeOpacity={0.8}
                     >
                       {ssoLoading === 'oauth_apple' ? (
                         <ActivityIndicator size="small" color="#FFF" />
                       ) : (
                         <Text style={[styles.socialBtnText, styles.appleBtnText]}>
-                          Continuar con Apple
+                           Continuar con Apple
                         </Text>
                       )}
                     </TouchableOpacity>
@@ -256,7 +264,7 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
 
                 <View style={styles.dividerRow}>
                   <View style={styles.dividerLine} />
-                  <Text style={styles.dividerText}>o con tu correo</Text>
+                  <Text style={styles.dividerText}>o con correo electrónico</Text>
                   <View style={styles.dividerLine} />
                 </View>
 
@@ -265,8 +273,8 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                   <Text style={styles.label}>Correo Electrónico</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="tu@email.com"
-                    placeholderTextColor={colors.textSecondary}
+                    placeholder="tu@ejemplo.com"
+                    placeholderTextColor={colors.textLight}
                     value={email}
                     onChangeText={setEmail}
                     autoCapitalize="none"
@@ -277,7 +285,7 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                   <TextInput
                     style={styles.input}
                     placeholder="Mínimo 8 caracteres"
-                    placeholderTextColor={colors.textSecondary}
+                    placeholderTextColor={colors.textLight}
                     value={password}
                     onChangeText={setPassword}
                     secureTextEntry
@@ -287,9 +295,10 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                     style={[styles.primaryBtn, isSubmitting && styles.btnDisabled]}
                     onPress={handleEmailSubmit}
                     disabled={isSubmitting}
+                    activeOpacity={0.85}
                   >
                     {isSubmitting ? (
-                      <ActivityIndicator color={colors.surface} />
+                      <ActivityIndicator color={colors.white} />
                     ) : (
                       <Text style={styles.primaryBtnText}>
                         {mode === 'signup' ? 'Crear Cuenta' : 'Iniciar Sesión'}
@@ -303,10 +312,11 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                       setMode(mode === 'signin' ? 'signup' : 'signin');
                       resetForm();
                     }}
+                    activeOpacity={0.7}
                   >
                     <Text style={styles.textBtnText}>
                       {mode === 'signin'
-                        ? '¿No tienes cuenta? Regístrate aquí'
+                        ? '¿No tienes cuenta? Regístrate gratis'
                         : '¿Ya tienes cuenta? Inicia sesión'}
                     </Text>
                   </TouchableOpacity>
@@ -317,8 +327,8 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
             {/* Captcha Mount Point required for Clerk bot protection */}
             <View nativeID="clerk-captcha" />
 
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-              <Text style={styles.closeBtnText}>Continuar como invitado</Text>
+            <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
+              <Text style={styles.closeBtnText}>Continuar en modo local</Text>
             </TouchableOpacity>
           </ScrollView>
         </View>
@@ -330,7 +340,7 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'flex-end',
   },
   modalCard: {
@@ -338,17 +348,32 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: borderRadius.xl,
     borderTopRightRadius: borderRadius.xl,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
+    paddingTop: spacing.sm,
     paddingBottom: Platform.OS === 'ios' ? spacing.xxl : spacing.lg,
-    maxHeight: '85%',
+    maxHeight: '90%',
     ...shadows.lg,
+  },
+  topHandleBar: {
+    alignItems: 'center',
+    paddingVertical: spacing.xs + 2,
+  },
+  topHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.borderSoft,
   },
   scrollContent: {
     paddingBottom: spacing.md,
   },
   header: {
     alignItems: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  flourish: {
+    fontSize: 16,
+    color: colors.primaryLight,
+    marginBottom: 2,
   },
   title: {
     fontSize: fontSize.xxl,
@@ -363,22 +388,26 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: spacing.xs,
+    fontStyle: 'italic',
   },
   errorBox: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#FCEBE6',
     padding: spacing.md,
     borderRadius: borderRadius.md,
     marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.error,
   },
   errorText: {
-    color: colors.error,
+    color: '#A8513E',
     fontSize: fontSize.sm,
     fontFamily: fonts.body,
+    fontWeight: '600',
     textAlign: 'center',
   },
   socialButtonsContainer: {
     gap: spacing.sm,
-    marginBottom: spacing.md,
+    marginBottom: spacing.xs,
   },
   socialBtn: {
     flexDirection: 'row',
@@ -386,13 +415,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: borderRadius.lg,
-    paddingVertical: spacing.md,
+    borderColor: colors.borderSoft,
+    borderRadius: borderRadius.md,
+    paddingVertical: spacing.sm + 4,
     ...shadows.sm,
   },
   socialBtnText: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm + 1,
     fontFamily: fonts.body,
     fontWeight: '600',
     color: colors.text,
@@ -412,47 +441,47 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: colors.border,
+    backgroundColor: colors.borderSoft,
   },
   dividerText: {
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
     fontSize: fontSize.xs,
     fontFamily: fonts.body,
-    color: colors.textSecondary,
+    color: colors.textLight,
   },
   form: {
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
   },
   label: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs + 1,
     fontFamily: fonts.body,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
     marginTop: spacing.xs,
   },
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderSoft,
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontSize: fontSize.md,
+    paddingVertical: spacing.sm + 2,
+    fontSize: fontSize.sm + 1,
     fontFamily: fonts.body,
     color: colors.text,
   },
   primaryBtn: {
     backgroundColor: colors.primary,
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.md,
     paddingVertical: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
     ...shadows.sm,
   },
   primaryBtnText: {
-    color: colors.surface,
-    fontSize: fontSize.md,
+    color: colors.white,
+    fontSize: fontSize.sm + 1,
     fontFamily: fonts.body,
     fontWeight: '700',
   },
@@ -464,18 +493,18 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   textBtnText: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs + 1,
     fontFamily: fonts.body,
-    fontWeight: '600',
-    color: colors.primary,
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
   closeBtn: {
     alignItems: 'center',
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
     paddingVertical: spacing.sm,
   },
   closeBtnText: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs + 1,
     fontFamily: fonts.body,
     color: colors.textSecondary,
     textDecorationLine: 'underline',

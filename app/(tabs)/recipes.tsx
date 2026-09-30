@@ -20,11 +20,11 @@ import type { UserPantryItem, Recipe, Ingredient } from '../../src/data/models';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
 
 const TYPE_FILTERS = [
-  { key: 'all', label: 'Todos' },
-  { key: 'dish', label: 'Platos' },
-  { key: 'dessert', label: 'Postres' },
-  { key: 'bakery', label: 'Horneado' },
-  { key: 'drink', label: 'Bebidas' },
+  { key: 'all', label: 'Todos', icon: '✨' },
+  { key: 'dish', label: 'Platos', icon: '🍽️' },
+  { key: 'dessert', label: 'Postres', icon: '🍰' },
+  { key: 'bakery', label: 'Horneado', icon: '🧁' },
+  { key: 'drink', label: 'Bebidas', icon: '🥤' },
 ];
 
 const COMMON_INGREDIENTS = [
@@ -37,9 +37,9 @@ const COMMON_INGREDIENTS = [
 ];
 
 const SEARCH_MODES = [
-  { key: 'name' as const, label: 'Nombre' },
-  { key: 'categories' as const, label: 'Categorías' },
-  { key: 'ingredients' as const, label: 'Ingredientes' },
+  { key: 'name' as const, label: 'Nombre', icon: '🔍' },
+  { key: 'categories' as const, label: 'Categorías', icon: '📂' },
+  { key: 'ingredients' as const, label: 'Despensa', icon: '🥕' },
 ];
 
 type SearchMode = typeof SEARCH_MODES[number]['key'];
@@ -65,17 +65,27 @@ export default function RecipesScreen() {
     pantryRepository.getAll().then(setPantry);
   }, []);
 
-  const pantryNames = pantry.map(p => p.ingredientName);
+  const pantryNames = pantry.map((p) => p.ingredientName);
 
-  const toggleIngredient = useCallback(async (name: string) => {
-    const existing = pantry.find(p => p.ingredientName === name.toLowerCase());
-    if (existing) {
-      await pantryRepository.remove(existing.id);
-    } else {
-      await pantryRepository.add(name);
+  const toggleIngredient = useCallback(
+    async (name: string) => {
+      const existing = pantry.find((p) => p.ingredientName === name.toLowerCase());
+      if (existing) {
+        await pantryRepository.remove(existing.id);
+      } else {
+        await pantryRepository.add(name);
+      }
+      const updated = await pantryRepository.getAll();
+      setPantry(updated);
+    },
+    [pantry, pantryRepository],
+  );
+
+  const clearPantry = useCallback(async () => {
+    for (const item of pantry) {
+      await pantryRepository.remove(item.id);
     }
-    const updated = await pantryRepository.getAll();
-    setPantry(updated);
+    setPantry([]);
   }, [pantry, pantryRepository]);
 
   const handleIngredientSearch = useCallback(async () => {
@@ -101,7 +111,7 @@ export default function RecipesScreen() {
     }
   };
 
-  const filtered = recipes.filter(r => {
+  const filtered = recipes.filter((r) => {
     const matchesSearch = r.name.toLowerCase().includes(search.toLowerCase());
     const matchesFilter = filter === 'all' || r.type === filter;
     return matchesSearch && matchesFilter;
@@ -111,8 +121,14 @@ export default function RecipesScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* Top Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Mis recetas</Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>Mis recetas</Text>
+          <View style={styles.countBadge}>
+            <Text style={styles.countBadgeText}>{recipes.length}</Text>
+          </View>
+        </View>
         <View style={styles.headerButtons}>
           <TouchableOpacity
             style={styles.importBtn}
@@ -131,22 +147,21 @@ export default function RecipesScreen() {
         </View>
       </View>
 
+      {/* Segmented Mode Selector */}
       <View style={styles.segmentedControlContainer}>
         <View style={styles.segmentedControl}>
-          {SEARCH_MODES.map((mode, i) => {
+          {SEARCH_MODES.map((mode) => {
             const active = searchMode === mode.key;
             return (
               <TouchableOpacity
                 key={mode.key}
-                style={[
-                  styles.segment,
-                  active && styles.segmentActive,
-                  i === 0 && styles.segmentFirst,
-                  i === SEARCH_MODES.length - 1 && styles.segmentLast,
-                ]}
+                style={[styles.segment, active && styles.segmentActive]}
                 onPress={() => handleModeChange(mode.key)}
                 activeOpacity={0.7}
               >
+                <Text style={[styles.segmentIcon, active && styles.segmentIconActive]}>
+                  {mode.icon}
+                </Text>
                 <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
                   {mode.label}
                 </Text>
@@ -156,193 +171,291 @@ export default function RecipesScreen() {
         </View>
       </View>
 
-      {!inIngredientMode && (
-        <>
-          {searchMode === 'name' && (
-            <View style={styles.searchContainer}>
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Buscar por nombre..."
-                placeholderTextColor={colors.textLight}
-                value={search}
-                onChangeText={setSearch}
-              />
-            </View>
-          )}
-
-          {searchMode === 'categories' && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.filterRow}
-              contentContainerStyle={styles.filterContent}
-            >
-              {TYPE_FILTERS.map(f => (
-                <TouchableOpacity
-                  key={f.key}
-                  style={[styles.filterChip, filter === f.key && styles.filterChipActive]}
-                  onPress={() => setFilter(f.key)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.filterChipText, filter === f.key && styles.filterChipTextActive]}>
-                    {f.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
-        </>
-      )}
-
-      {inIngredientMode && !showIngredientResults && (
-        <>
-          <View style={styles.pantrySection}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionBullet}>◆</Text>
-              <Text style={styles.sectionLabel}>
-                {pantry.length > 0
-                  ? `Tu selección · ${pantry.length}`
-                  : 'Toca para añadir ingredientes'}
-              </Text>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.chipRow}
-              contentContainerStyle={styles.chipContent}
-            >
-              {pantry.map(item => (
-                <TouchableOpacity
-                  key={item.id}
-                  style={styles.chipActive}
-                  onPress={() => toggleIngredient(item.ingredientName)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.chipTextActive}>{item.ingredientName}</Text>
-                  <Text style={styles.chipRemove}> ✕</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionBullet}>◆</Text>
-            <Text style={styles.sectionLabel}>Ingredientes comunes</Text>
-          </View>
-
-          <ScrollView
-            contentContainerStyle={styles.ingredientGrid}
-            showsVerticalScrollIndicator={false}
-          >
-            {COMMON_INGREDIENTS.map(name => {
-              const selected = pantryNames.includes(name.toLowerCase());
-              return (
-                <TouchableOpacity
-                  key={name}
-                  style={[styles.ingredientChip, selected && styles.ingredientChipSelected]}
-                  onPress={() => toggleIngredient(name)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.ingredientChipText, selected && styles.ingredientChipTextSelected]}>
-                    {name}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-
-          <View style={[styles.bottomBar, { paddingBottom: spacing.md + insets.bottom }]}>
-            {ingredientSearching ? (
-              <View style={[styles.searchBtn, { justifyContent: 'center', alignItems: 'center' }]}>
-                <ActivityIndicator size="small" color={colors.white} />
-              </View>
-            ) : (
+      {/* Name Search Mode */}
+      {searchMode === 'name' && (
+        <View style={styles.searchContainer}>
+          <View style={styles.searchInputWrapper}>
+            <Text style={styles.searchIcon}>🔍</Text>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Buscar por nombre de receta..."
+              placeholderTextColor={colors.textLight}
+              value={search}
+              onChangeText={setSearch}
+            />
+            {search.length > 0 && (
               <TouchableOpacity
-                style={[styles.searchBtn, pantry.length === 0 && styles.searchBtnDisabled]}
-                onPress={handleIngredientSearch}
-                disabled={pantry.length === 0}
-                activeOpacity={0.8}
+                onPress={() => setSearch('')}
+                style={styles.searchClearBtn}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <Text style={styles.searchBtnText}>
-                  Buscar recetas ({pantry.length} ingredientes)
-                </Text>
+                <Text style={styles.searchClearText}>✕</Text>
               </TouchableOpacity>
             )}
           </View>
-        </>
+        </View>
       )}
 
-      {inIngredientMode && showIngredientResults && (
-        <>
-          <View style={styles.resultsHeader}>
+      {/* Category Filter Mode */}
+      {searchMode === 'categories' && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.filterRow}
+          contentContainerStyle={styles.filterContent}
+        >
+          {TYPE_FILTERS.map((f) => {
+            const active = filter === f.key;
+            const count =
+              f.key === 'all'
+                ? recipes.length
+                : recipes.filter((r) => r.type === f.key).length;
+            return (
+              <TouchableOpacity
+                key={f.key}
+                style={[styles.filterChip, active && styles.filterChipActive]}
+                onPress={() => setFilter(f.key)}
+                activeOpacity={0.75}
+              >
+                <Text style={styles.filterChipIcon}>{f.icon}</Text>
+                <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                  {f.label}
+                </Text>
+                <View style={[styles.chipCountBadge, active && styles.chipCountBadgeActive]}>
+                  <Text style={[styles.chipCountText, active && styles.chipCountTextActive]}>
+                    {count}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      )}
+
+      {/* Pantry Ingredient Matching Mode */}
+      {inIngredientMode && !showIngredientResults && (
+        <ScrollView
+          style={styles.pantryScrollView}
+          contentContainerStyle={[styles.pantryScrollContent, { paddingBottom: 110 + insets.bottom }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Selected Ingredients Section */}
+          <View style={styles.pantrySelectionCard}>
+            <View style={styles.pantryHeaderRow}>
+              <View style={styles.sectionHeaderInner}>
+                <Text style={styles.sectionBullet}>◆</Text>
+                <Text style={styles.sectionLabel}>
+                  {pantry.length > 0
+                    ? `Ingredientes seleccionados (${pantry.length})`
+                    : 'Selecciona lo que tienes a mano'}
+                </Text>
+              </View>
+              {pantry.length > 0 && (
+                <TouchableOpacity onPress={clearPantry}>
+                  <Text style={styles.clearLink}>Limpiar</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {pantry.length === 0 ? (
+              <Text style={styles.pantryHint}>
+                Toca los ingredientes abajo para añadirlos a tu despensa y encontrar recetas que puedes cocinar ahora mismo.
+              </Text>
+            ) : (
+              <View style={styles.selectedPillsContainer}>
+                {pantry.map((item) => (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={styles.selectedChip}
+                    onPress={() => toggleIngredient(item.ingredientName)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.selectedChipText}>{item.ingredientName}</Text>
+                    <Text style={styles.selectedChipRemove}> ✕</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* Common Ingredients Grid */}
+          <View style={styles.commonSection}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionBullet}>◆</Text>
-              <Text style={styles.sectionLabel}>
-                {ingredientResults.length} recetas encontradas
+              <Text style={styles.sectionLabel}>Ingredientes comunes</Text>
+            </View>
+
+            <View style={styles.ingredientGrid}>
+              {COMMON_INGREDIENTS.map((name) => {
+                const selected = pantryNames.includes(name.toLowerCase());
+                return (
+                  <TouchableOpacity
+                    key={name}
+                    style={[styles.ingredientChip, selected && styles.ingredientChipSelected]}
+                    onPress={() => toggleIngredient(name)}
+                    activeOpacity={0.7}
+                  >
+                    {selected && <Text style={styles.ingredientChipCheck}>✓ </Text>}
+                    <Text
+                      style={[
+                        styles.ingredientChipText,
+                        selected && styles.ingredientChipTextSelected,
+                      ]}
+                    >
+                      {name}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        </ScrollView>
+      )}
+
+      {/* Floating Bottom Bar in Ingredient Mode */}
+      {inIngredientMode && !showIngredientResults && (
+        <View style={[styles.bottomBar, { paddingBottom: Math.max(spacing.md, insets.bottom + 8) }]}>
+          {ingredientSearching ? (
+            <View style={[styles.searchBtn, { justifyContent: 'center', alignItems: 'center' }]}>
+              <ActivityIndicator size="small" color={colors.white} />
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={[styles.searchBtn, pantry.length === 0 && styles.searchBtnDisabled]}
+              onPress={handleIngredientSearch}
+              disabled={pantry.length === 0}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.searchBtnText}>
+                {pantry.length === 0
+                  ? 'Elige ingredientes para buscar'
+                  : `Buscar recetas (${pantry.length} ingredientes)`}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
+      {/* Ingredient Match Results View */}
+      {inIngredientMode && showIngredientResults && (
+        <View style={styles.resultsContainer}>
+          <View style={styles.resultsHeader}>
+            <View style={styles.sectionTitleRow}>
+              <Text style={styles.sectionBullet}>◆</Text>
+              <Text style={styles.sectionTitle}>
+                {ingredientResults.length}{' '}
+                {ingredientResults.length === 1 ? 'coincidencia' : 'coincidencias'}
               </Text>
             </View>
-            <TouchableOpacity onPress={() => setShowIngredientResults(false)}>
-              <Text style={styles.backLink}>← Cambiar selección</Text>
+            <TouchableOpacity
+              onPress={() => setShowIngredientResults(false)}
+              style={styles.changeSelectionBtn}
+            >
+              <Text style={styles.backLink}>← Ajustar despensa</Text>
             </TouchableOpacity>
           </View>
 
           {ingredientResults.length === 0 ? (
             <View style={styles.center}>
-              <Text style={styles.emptyIcon}>🔍</Text>
-              <Text style={styles.emptyTitle}>Sin coincidencias</Text>
+              <View style={styles.emptyIconCircle}>
+                <Text style={styles.emptyIcon}>🔍</Text>
+              </View>
+              <Text style={styles.emptyTitle}>Sin coincidencias exactas</Text>
               <Text style={styles.emptyText}>
-                Prueba con otros ingredientes
+                Prueba agregando más ingredientes comunes como harina, huevos o leche.
               </Text>
+              <TouchableOpacity
+                style={styles.emptyBtn}
+                onPress={() => setShowIngredientResults(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.emptyBtnText}>Volver a la selección</Text>
+              </TouchableOpacity>
             </View>
           ) : (
             <FlatList
               data={ingredientResults}
-              keyExtractor={item => item.recipe.id}
-              contentContainerStyle={styles.resultsList}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.resultCard}
-                  onPress={() => router.push(`/recipe/${item.recipe.id}`)}
-                  activeOpacity={0.85}
-                >
-                  <View style={styles.resultInfo}>
-                    <Text style={styles.resultName}>{item.recipe.name}</Text>
-                    <View style={styles.matchBar}>
-                      <View style={[styles.matchFill, { width: `${item.matchPercentage}%` }]} />
-                    </View>
-                    <Text style={styles.matchText}>{item.matchPercentage}% de coincidencia</Text>
-                    <View style={styles.ingredientTags}>
-                      <Text style={styles.tagLabel}>Tienes: </Text>
-                      {item.matchingIngredients.slice(0, 4).map((ing, i) => (
-                        <Text key={i} style={styles.tagGreen}>
-                          {ing}{i < Math.min(item.matchingIngredients.length, 4) - 1 ? ', ' : ''}
+              keyExtractor={(item) => item.recipe.id}
+              contentContainerStyle={[styles.resultsList, { paddingBottom: 40 + insets.bottom }]}
+              showsVerticalScrollIndicator={false}
+              renderItem={({ item }) => {
+                const isFullMatch = item.matchPercentage === 100;
+                return (
+                  <TouchableOpacity
+                    style={styles.resultCard}
+                    onPress={() => router.push(`/recipe/${item.recipe.id}`)}
+                    activeOpacity={0.88}
+                  >
+                    <View style={styles.resultTopRow}>
+                      <Text style={styles.resultName}>{item.recipe.name}</Text>
+                      <View
+                        style={[
+                          styles.matchPercentageBadge,
+                          {
+                            backgroundColor: isFullMatch ? '#EBF3E6' : '#FDF3E0',
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.matchPercentageText,
+                            { color: isFullMatch ? '#5D7C4A' : '#9B7428' },
+                          ]}
+                        >
+                          {item.matchPercentage}%
                         </Text>
-                      ))}
-                      {item.matchingIngredients.length > 4 && (
-                        <Text style={styles.tagGreen}> +{item.matchingIngredients.length - 4} más</Text>
-                      )}
+                      </View>
                     </View>
-                    {item.missingIngredients.length > 0 && (
-                      <View style={styles.ingredientTags}>
-                        <Text style={styles.tagLabel}>Te falta: </Text>
-                        {item.missingIngredients.slice(0, 3).map((ing, i) => (
-                          <Text key={i} style={styles.tagRed}>
-                            {ing}{i < Math.min(item.missingIngredients.length, 3) - 1 ? ', ' : ''}
-                          </Text>
-                        ))}
-                        {item.missingIngredients.length > 3 && (
-                          <Text style={styles.tagRed}> +{item.missingIngredients.length - 3} más</Text>
-                        )}
+
+                    {/* Match Bar */}
+                    <View style={styles.matchBar}>
+                      <View
+                        style={[
+                          styles.matchFill,
+                          {
+                            width: `${item.matchPercentage}%`,
+                            backgroundColor: isFullMatch ? colors.success : colors.secondary,
+                          },
+                        ]}
+                      />
+                    </View>
+
+                    {/* Matching Ingredients list */}
+                    {item.matchingIngredients.length > 0 && (
+                      <View style={styles.ingredientBreakdownRow}>
+                        <Text style={styles.tagLabel}>✓ Tienes: </Text>
+                        <View style={styles.tagsContainer}>
+                          {item.matchingIngredients.map((ing, i) => (
+                            <View key={i} style={styles.matchTagPill}>
+                              <Text style={styles.matchTagText}>{ing}</Text>
+                            </View>
+                          ))}
+                        </View>
                       </View>
                     )}
-                  </View>
-                </TouchableOpacity>
-              )}
+
+                    {/* Missing Ingredients list */}
+                    {item.missingIngredients.length > 0 && (
+                      <View style={styles.ingredientBreakdownRow}>
+                        <Text style={styles.missingTagLabel}>+ Te falta: </Text>
+                        <View style={styles.tagsContainer}>
+                          {item.missingIngredients.map((ing, i) => (
+                            <View key={i} style={styles.missingTagPill}>
+                              <Text style={styles.missingTagText}>{ing}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                );
+              }}
             />
           )}
-        </>
+        </View>
       )}
 
+      {/* Grid of Normal Filtered Recipes */}
       {!inIngredientMode && (
         loading ? (
           <View style={styles.center}>
@@ -350,12 +463,16 @@ export default function RecipesScreen() {
           </View>
         ) : filtered.length === 0 ? (
           <View style={styles.center}>
-            <Text style={styles.emptyIcon}>📋</Text>
+            <View style={styles.emptyIconCircle}>
+              <Text style={styles.emptyIcon}>📋</Text>
+            </View>
             <Text style={styles.emptyTitle}>
-              {search ? 'Sin resultados' : 'Sin recetas aún'}
+              {search ? 'Sin coincidencias' : 'Sin recetas aún'}
             </Text>
             <Text style={styles.emptyText}>
-              {search ? 'Prueba con otros términos' : 'Crea tu primera receta'}
+              {search
+                ? `No encontramos recetas que coincidan con "${search}"`
+                : 'Crea tu primera receta o impórtala desde la web'}
             </Text>
             {!search && (
               <TouchableOpacity
@@ -369,10 +486,10 @@ export default function RecipesScreen() {
           </View>
         ) : (
           <ScrollView
-            contentContainerStyle={styles.grid}
+            contentContainerStyle={[styles.grid, { paddingBottom: 40 + insets.bottom }]}
             showsVerticalScrollIndicator={false}
           >
-            {filtered.map(recipe => (
+            {filtered.map((recipe) => (
               <RecipeCard
                 key={recipe.id}
                 recipe={recipe}
@@ -380,7 +497,6 @@ export default function RecipesScreen() {
                 variant="vertical"
               />
             ))}
-            <View style={{ height: 24 }} />
           </ScrollView>
         )
       )}
@@ -404,7 +520,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
   },
   title: {
     fontSize: fontSize.xxl,
@@ -412,28 +534,43 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.text,
   },
+  countBadge: {
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: borderRadius.full,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+  },
+  countBadgeText: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    fontWeight: '700',
+    color: colors.primaryDark,
+  },
   headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
   },
   importBtn: {
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSoft,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: borderRadius.full,
+    ...shadows.sm,
   },
   importBtnText: {
     color: colors.primaryDark,
     fontWeight: '600',
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs + 1,
     fontFamily: fonts.body,
   },
   addBtn: {
     backgroundColor: colors.primary,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md + 2,
     paddingVertical: spacing.sm,
     borderRadius: borderRadius.full,
     ...shadows.sm,
@@ -441,13 +578,13 @@ const styles = StyleSheet.create({
   addBtnText: {
     color: colors.white,
     fontWeight: '700',
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs + 1,
     fontFamily: fonts.body,
   },
 
   segmentedControlContainer: {
     paddingHorizontal: spacing.md,
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
   },
   segmentedControl: {
     flexDirection: 'row',
@@ -456,47 +593,73 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSoft,
     padding: 3,
+    ...shadows.sm,
   },
   segment: {
     flex: 1,
-    paddingVertical: spacing.sm + 2,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: spacing.sm + 2,
     borderRadius: borderRadius.md - 2,
   },
-  segmentFirst: {},
-  segmentLast: {},
   segmentActive: {
     backgroundColor: colors.primary,
     ...shadows.sm,
   },
+  segmentIcon: {
+    fontSize: 13,
+  },
+  segmentIconActive: {},
   segmentText: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs + 1,
     fontWeight: '600',
     fontFamily: fonts.body,
     color: colors.textSecondary,
   },
   segmentTextActive: {
     color: colors.white,
+    fontWeight: '700',
   },
 
   searchContainer: {
     paddingHorizontal: spacing.md,
-    marginTop: spacing.md,
+    marginTop: spacing.sm + 2,
   },
-  searchInput: {
+  searchInputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.surface,
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 6,
-    fontSize: fontSize.md,
-    fontFamily: fonts.body,
-    color: colors.text,
     borderWidth: 1,
     borderColor: colors.borderSoft,
+    ...shadows.sm,
   },
+  searchIcon: {
+    fontSize: 14,
+    marginRight: spacing.xs,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: spacing.sm + 4,
+    fontSize: fontSize.sm + 1,
+    fontFamily: fonts.body,
+    color: colors.text,
+  },
+  searchClearBtn: {
+    padding: spacing.xs,
+  },
+  searchClearText: {
+    fontSize: 14,
+    color: colors.textLight,
+    fontWeight: '700',
+  },
+
   filterRow: {
-    marginTop: spacing.md,
-    maxHeight: 44,
+    marginTop: spacing.sm + 2,
+    maxHeight: 46,
   },
   filterContent: {
     paddingHorizontal: spacing.md,
@@ -504,114 +667,182 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   filterChip: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm - 1,
     borderRadius: borderRadius.full,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSoft,
+    ...shadows.sm,
   },
   filterChipActive: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
+  filterChipIcon: {
+    fontSize: 13,
+  },
   filterChipText: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs + 1,
     color: colors.textSecondary,
     fontWeight: '600',
     fontFamily: fonts.body,
   },
   filterChipTextActive: {
-    color: colors.primaryDark,
+    color: colors.white,
+    fontWeight: '700',
+  },
+  chipCountBadge: {
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: borderRadius.full,
+  },
+  chipCountBadgeActive: {
+    backgroundColor: 'rgba(255,255,255,0.25)',
+  },
+  chipCountText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  chipCountTextActive: {
+    color: colors.white,
   },
 
-  pantrySection: {
-    paddingHorizontal: spacing.md,
+  pantryScrollView: {
+    flex: 1,
     marginTop: spacing.sm,
+  },
+  pantryScrollContent: {
+    paddingHorizontal: spacing.md,
+  },
+  pantrySelectionCard: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    ...shadows.sm,
+    marginBottom: spacing.md,
+  },
+  pantryHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: spacing.xs,
+  },
+  sectionHeaderInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    marginTop: spacing.md,
     marginBottom: spacing.sm,
   },
   sectionBullet: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.primary,
   },
   sectionLabel: {
     fontSize: fontSize.sm,
     fontWeight: '700',
     fontFamily: fonts.body,
+    color: colors.text,
+  },
+  clearLink: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    fontWeight: '600',
+    color: colors.error,
+  },
+  pantryHint: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
     color: colors.textSecondary,
+    lineHeight: 18,
+    marginTop: spacing.xs,
   },
-  chipRow: {
-    maxHeight: 42,
+  selectedPillsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs + 2,
+    marginTop: spacing.sm,
   },
-  chipContent: {
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  chipActive: {
+  selectedChip: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs + 2,
     borderRadius: borderRadius.full,
-    ...shadows.sm,
   },
-  chipTextActive: {
+  selectedChipText: {
     color: colors.white,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs,
     fontWeight: '600',
     fontFamily: fonts.body,
   },
-  chipRemove: {
+  selectedChipRemove: {
     color: 'rgba(255,255,255,0.7)',
-    fontSize: fontSize.sm,
-    marginLeft: 2,
+    fontSize: fontSize.xs,
+    marginLeft: 3,
+  },
+
+  commonSection: {
+    marginBottom: spacing.lg,
   },
   ingredientGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    paddingHorizontal: spacing.md,
-    gap: spacing.sm,
-    paddingBottom: 100,
+    gap: spacing.xs + 2,
   },
   ingredientChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm - 2,
     borderRadius: borderRadius.full,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSoft,
   },
   ingredientChipSelected: {
-    backgroundColor: colors.surfaceRose,
-    borderColor: colors.primaryLight,
+    backgroundColor: '#EBF3E6',
+    borderColor: colors.primary,
+  },
+  ingredientChipCheck: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '700',
   },
   ingredientChipText: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs,
     fontFamily: fonts.body,
     color: colors.text,
   },
   ingredientChipTextSelected: {
     color: colors.primaryDark,
-    fontWeight: '600',
+    fontWeight: '700',
   },
+
   bottomBar: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.borderSoft,
+    ...shadows.md,
   },
   searchBtn: {
     backgroundColor: colors.primary,
@@ -621,29 +852,49 @@ const styles = StyleSheet.create({
     ...shadows.sm,
   },
   searchBtnDisabled: {
-    opacity: 0.4,
+    opacity: 0.5,
   },
   searchBtnText: {
     color: colors.white,
     fontWeight: '700',
     fontFamily: fonts.body,
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm + 1,
   },
 
+  resultsContainer: {
+    flex: 1,
+    marginTop: spacing.sm,
+  },
   resultsHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingRight: spacing.md,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.xs,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  sectionTitle: {
+    fontSize: fontSize.md + 1,
+    fontFamily: fonts.heading,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  changeSelectionBtn: {
+    paddingVertical: spacing.xs,
   },
   backLink: {
     color: colors.primaryDark,
-    fontWeight: '600',
+    fontWeight: '700',
     fontFamily: fonts.body,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs + 1,
   },
   resultsList: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
     gap: spacing.sm,
   },
   resultCard: {
@@ -653,60 +904,93 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSoft,
     ...shadows.sm,
-    marginBottom: spacing.sm,
   },
-  resultInfo: {
-    gap: 4,
+  resultTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   resultName: {
-    fontSize: fontSize.lg,
+    fontSize: fontSize.md,
     fontWeight: '700',
     fontFamily: fonts.heading,
     color: colors.text,
+    flex: 1,
+    marginRight: spacing.sm,
+  },
+  matchPercentageBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: borderRadius.full,
+  },
+  matchPercentageText: {
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    fontFamily: fonts.body,
   },
   matchBar: {
     height: 6,
     backgroundColor: colors.borderSoft,
     borderRadius: 3,
-    marginTop: 4,
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
     overflow: 'hidden',
   },
   matchFill: {
     height: '100%',
-    backgroundColor: colors.success,
     borderRadius: 3,
   },
-  matchText: {
-    fontSize: fontSize.xs,
-    color: colors.textSecondary,
-    fontWeight: '600',
-    fontFamily: fonts.body,
-    marginTop: 2,
-  },
-  ingredientTags: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  ingredientBreakdownRow: {
     marginTop: 4,
   },
   tagLabel: {
-    fontSize: fontSize.xs,
+    fontSize: 11,
+    fontWeight: '700',
+    fontFamily: fonts.body,
+    color: '#5D7C4A',
+    marginBottom: 3,
+  },
+  missingTagLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    fontFamily: fonts.body,
+    color: '#A8513E',
+    marginTop: 4,
+    marginBottom: 3,
+  },
+  tagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+  },
+  matchTagPill: {
+    backgroundColor: '#EBF3E6',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: borderRadius.sm,
+  },
+  matchTagText: {
+    fontSize: 11,
+    fontFamily: fonts.body,
+    color: '#5D7C4A',
     fontWeight: '600',
-    fontFamily: fonts.body,
-    color: colors.textSecondary,
   },
-  tagGreen: {
-    fontSize: fontSize.xs,
-    fontFamily: fonts.body,
-    color: colors.success,
+  missingTagPill: {
+    backgroundColor: '#FCEBE6',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: borderRadius.sm,
   },
-  tagRed: {
-    fontSize: fontSize.xs,
+  missingTagText: {
+    fontSize: 11,
     fontFamily: fonts.body,
-    color: colors.error,
+    color: '#A8513E',
+    fontWeight: '600',
   },
 
   grid: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm + 2,
@@ -718,9 +1002,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: spacing.xl,
   },
+  emptyIconCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: colors.surfaceButter,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
   emptyIcon: {
-    fontSize: 40,
-    marginBottom: spacing.sm,
+    fontSize: 32,
   },
   emptyTitle: {
     fontSize: fontSize.lg,
@@ -730,9 +1022,11 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   emptyText: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     fontFamily: fonts.body,
     color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
     marginBottom: spacing.lg,
   },
   emptyBtn: {
@@ -745,7 +1039,7 @@ const styles = StyleSheet.create({
   emptyBtnText: {
     color: colors.white,
     fontWeight: '700',
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     fontFamily: fonts.body,
   },
 });

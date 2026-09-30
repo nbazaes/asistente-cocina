@@ -86,10 +86,14 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.modalCard}>
+          <View style={styles.topHandleBar}>
+            <View style={styles.topHandle} />
+          </View>
           <View style={styles.header}>
+            <Text style={styles.flourish}>✦</Text>
             <Text style={styles.title}>Importar Receta</Text>
             <Text style={styles.subtitle}>
-              Introduce el código de 6 dígitos o pega el texto compartido
+              Introduce el código de 6 caracteres o el texto compartido
             </Text>
           </View>
 
@@ -104,7 +108,7 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
             <TextInput
               style={styles.input}
               placeholder="Ej. COCINA-8A2F o pega el código"
-              placeholderTextColor={colors.textSecondary}
+              placeholderTextColor={colors.textLight}
               value={inputCode}
               onChangeText={(text) => {
                 setInputCode(text);
@@ -114,7 +118,7 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
               autoCorrect={false}
             />
 
-            <TouchableOpacity style={styles.pasteBtn} onPress={handlePasteClipboard}>
+            <TouchableOpacity style={styles.pasteBtn} onPress={handlePasteClipboard} activeOpacity={0.7}>
               <Text style={styles.pasteBtnText}>📋 Pegar desde el portapapeles</Text>
             </TouchableOpacity>
 
@@ -122,16 +126,17 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
               style={[styles.primaryBtn, loading && styles.btnDisabled]}
               onPress={handleImport}
               disabled={loading}
+              activeOpacity={0.85}
             >
               {loading ? (
-                <ActivityIndicator color={colors.surface} />
+                <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.primaryBtnText}>Importar a mis Recetas</Text>
               )}
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
+          <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
             <Text style={styles.closeBtnText}>Cancelar</Text>
           </TouchableOpacity>
         </View>
@@ -143,7 +148,7 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'flex-end',
   },
   modalCard: {
@@ -151,13 +156,28 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: borderRadius.xl,
     borderTopRightRadius: borderRadius.xl,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
+    paddingTop: spacing.sm,
     paddingBottom: Platform.OS === 'ios' ? spacing.xxl : spacing.lg,
     ...shadows.lg,
   },
+  topHandleBar: {
+    alignItems: 'center',
+    paddingVertical: spacing.xs + 2,
+  },
+  topHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.borderSoft,
+  },
   header: {
     alignItems: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  flourish: {
+    fontSize: 16,
+    color: colors.primaryLight,
+    marginBottom: 2,
   },
   title: {
     fontSize: fontSize.xxl,
@@ -172,61 +192,72 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: spacing.xs,
+    fontStyle: 'italic',
   },
   errorBox: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#FCEBE6',
     padding: spacing.md,
     borderRadius: borderRadius.md,
     marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.error,
   },
   errorText: {
-    color: colors.error,
-    fontSize: fontSize.sm,
-    fontFamily: fonts.body,
-    textAlign: 'center',
-  },
-  form: {
-    gap: spacing.sm,
-  },
-  label: {
+    color: '#A8513E',
     fontSize: fontSize.sm,
     fontFamily: fonts.body,
     fontWeight: '600',
+    textAlign: 'center',
+  },
+  form: {
+    gap: spacing.xs + 2,
+  },
+  label: {
+    fontSize: fontSize.xs + 1,
+    fontFamily: fonts.body,
+    fontWeight: '700',
     color: colors.text,
+    marginTop: spacing.xs,
   },
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderSoft,
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm + 4,
     fontSize: fontSize.md,
     fontFamily: fonts.body,
     color: colors.text,
   },
   pasteBtn: {
     alignSelf: 'flex-start',
-    paddingVertical: spacing.xs,
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: borderRadius.full,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    marginTop: 2,
   },
   pasteBtnText: {
     fontSize: fontSize.xs,
     fontFamily: fonts.body,
     fontWeight: '600',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   primaryBtn: {
     backgroundColor: colors.primary,
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.md,
     paddingVertical: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
     ...shadows.sm,
   },
   primaryBtnText: {
-    color: colors.surface,
-    fontSize: fontSize.md,
+    color: colors.white,
+    fontSize: fontSize.sm + 1,
     fontFamily: fonts.body,
     fontWeight: '700',
   },
@@ -235,12 +266,13 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     alignItems: 'center',
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
     paddingVertical: spacing.sm,
   },
   closeBtnText: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs + 1,
     fontFamily: fonts.body,
     color: colors.textSecondary,
+    textDecorationLine: 'underline',
   },
 });
