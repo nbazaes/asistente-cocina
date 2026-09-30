@@ -8,6 +8,7 @@ import {
   Share,
   Platform,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import type { RecipeWithDetails } from '../../data/models';
 import { useRecipeStore } from '../../stores/useRecipeStore';
@@ -85,18 +86,31 @@ export function DirectShareModal({ visible, recipe, onClose }: DirectShareModalP
 
           <View style={styles.actions}>
             <TouchableOpacity style={styles.shareBtn} onPress={handleNativeShare} activeOpacity={0.85}>
-              <Text style={styles.shareBtnText}>📤 Compartir por WhatsApp u otras Apps</Text>
+              <Ionicons name="share-social-outline" size={18} color={colors.white} style={{ marginRight: 8 }} />
+              <Text style={styles.shareBtnText}>Compartir por WhatsApp u otras Apps</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.copyBtn} onPress={handleCopyCode} activeOpacity={0.8}>
+              <Ionicons
+                name={copiedCode ? 'checkmark-circle' : 'copy-outline'}
+                size={18}
+                color={colors.primaryDark}
+                style={{ marginRight: 8 }}
+              />
               <Text style={styles.copyBtnText}>
-                {copiedCode ? '✓ ¡Código copiado al portapapeles!' : '📋 Copiar solo el código'}
+                {copiedCode ? '¡Código copiado al portapapeles!' : 'Copiar solo el código'}
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.copySecondaryBtn} onPress={handleCopyFull} activeOpacity={0.7}>
+              <Ionicons
+                name={copiedAll ? 'checkmark-circle' : 'document-text-outline'}
+                size={15}
+                color={colors.textSecondary}
+                style={{ marginRight: 6 }}
+              />
               <Text style={styles.copySecondaryBtnText}>
-                {copiedAll ? '✓ ¡Datos completos copiados!' : 'Copiar receta con texto completo'}
+                {copiedAll ? '¡Datos completos copiados!' : 'Copiar receta con texto completo'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -198,10 +212,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   shareBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: colors.primary,
     borderRadius: borderRadius.md,
     paddingVertical: spacing.md,
-    alignItems: 'center',
     ...shadows.sm,
   },
   shareBtnText: {
@@ -211,12 +227,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   copyBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.primary,
     borderRadius: borderRadius.md,
     paddingVertical: spacing.md,
-    alignItems: 'center',
   },
   copyBtnText: {
     color: colors.primaryDark,
@@ -225,8 +243,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   copySecondaryBtn: {
-    paddingVertical: spacing.xs,
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
+    paddingVertical: spacing.xs,
   },
   copySecondaryBtnText: {
     fontSize: fontSize.xs + 1,

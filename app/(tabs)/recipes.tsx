@@ -17,14 +17,15 @@ import { RecipeCard } from '../../src/components/recipe/RecipeCard';
 import { DirectImportModal } from '../../src/components/recipe/DirectImportModal';
 import { matchingService, type MatchResult } from '../../src/services/MatchingService';
 import type { UserPantryItem, Recipe, Ingredient } from '../../src/data/models';
+import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
 
-const TYPE_FILTERS = [
-  { key: 'all', label: 'Todos', icon: '✨' },
-  { key: 'dish', label: 'Platos', icon: '🍽️' },
-  { key: 'dessert', label: 'Postres', icon: '🍰' },
-  { key: 'bakery', label: 'Horneado', icon: '🧁' },
-  { key: 'drink', label: 'Bebidas', icon: '🥤' },
+const TYPE_FILTERS: Array<{ key: string; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
+  { key: 'all', label: 'Todos', icon: 'grid-outline' },
+  { key: 'dish', label: 'Platos', icon: 'restaurant-outline' },
+  { key: 'dessert', label: 'Postres', icon: 'ice-cream-outline' },
+  { key: 'bakery', label: 'Horneado', icon: 'nutrition-outline' },
+  { key: 'drink', label: 'Bebidas', icon: 'wine-outline' },
 ];
 
 const COMMON_INGREDIENTS = [
@@ -36,10 +37,10 @@ const COMMON_INGREDIENTS = [
   'vainilla', 'queso crema', 'fresas', 'nata para montar',
 ];
 
-const SEARCH_MODES = [
-  { key: 'name' as const, label: 'Nombre', icon: '🔍' },
-  { key: 'categories' as const, label: 'Categorías', icon: '📂' },
-  { key: 'ingredients' as const, label: 'Despensa', icon: '🥕' },
+const SEARCH_MODES: Array<{ key: 'name' | 'categories' | 'ingredients'; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
+  { key: 'name', label: 'Nombre', icon: 'search-outline' },
+  { key: 'categories', label: 'Categorías', icon: 'grid-outline' },
+  { key: 'ingredients', label: 'Despensa', icon: 'basket-outline' },
 ];
 
 type SearchMode = typeof SEARCH_MODES[number]['key'];
@@ -136,7 +137,7 @@ export default function RecipesScreen() {
             activeOpacity={0.8}
             hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           >
-            <Text style={styles.importBtnIcon}>📥</Text>
+            <Ionicons name="cloud-download-outline" size={15} color={colors.primaryDark} />
             <Text style={styles.importBtnText}>Importar</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -145,7 +146,7 @@ export default function RecipesScreen() {
             activeOpacity={0.8}
             hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           >
-            <Text style={styles.addBtnIcon}>＋</Text>
+            <Ionicons name="add" size={16} color={colors.white} />
             <Text style={styles.addBtnText}>Nueva</Text>
           </TouchableOpacity>
         </View>
@@ -163,9 +164,12 @@ export default function RecipesScreen() {
                 onPress={() => handleModeChange(mode.key)}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.segmentIcon, active && styles.segmentIconActive]}>
-                  {mode.icon}
-                </Text>
+                <Ionicons
+                  name={mode.icon}
+                  size={15}
+                  color={active ? colors.white : colors.textSecondary}
+                  style={styles.segmentIcon}
+                />
                 <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
                   {mode.label}
                 </Text>
@@ -179,7 +183,7 @@ export default function RecipesScreen() {
       {searchMode === 'name' && (
         <View style={styles.searchContainer}>
           <View style={styles.searchInputWrapper}>
-            <Text style={styles.searchIcon}>🔍</Text>
+            <Ionicons name="search-outline" size={16} color={colors.textLight} style={styles.searchIcon} />
             <TextInput
               style={styles.searchInput}
               placeholder="Buscar por nombre de receta..."
@@ -193,7 +197,7 @@ export default function RecipesScreen() {
                 style={styles.searchClearBtn}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <Text style={styles.searchClearText}>✕</Text>
+                <Ionicons name="close-circle" size={18} color={colors.textLight} />
               </TouchableOpacity>
             )}
           </View>
@@ -221,7 +225,12 @@ export default function RecipesScreen() {
                 onPress={() => setFilter(f.key)}
                 activeOpacity={0.75}
               >
-                <Text style={styles.filterChipIcon}>{f.icon}</Text>
+                <Ionicons
+                  name={f.icon}
+                  size={14}
+                  color={active ? colors.white : colors.textSecondary}
+                  style={styles.filterChipIcon}
+                />
                 <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
                   {f.label}
                 </Text>
@@ -275,7 +284,7 @@ export default function RecipesScreen() {
                     activeOpacity={0.7}
                   >
                     <Text style={styles.selectedChipText}>{item.ingredientName}</Text>
-                    <Text style={styles.selectedChipRemove}> ✕</Text>
+                    <Ionicons name="close" size={13} color="rgba(255,255,255,0.85)" style={{ marginLeft: 3 }} />
                   </TouchableOpacity>
                 ))}
               </View>
@@ -299,7 +308,7 @@ export default function RecipesScreen() {
                     onPress={() => toggleIngredient(name)}
                     activeOpacity={0.7}
                   >
-                    {selected && <Text style={styles.ingredientChipCheck}>✓ </Text>}
+                    {selected && <Ionicons name="checkmark" size={13} color={colors.primaryDark} style={{ marginRight: 4 }} />}
                     <Text
                       style={[
                         styles.ingredientChipText,
@@ -468,7 +477,7 @@ export default function RecipesScreen() {
         ) : filtered.length === 0 ? (
           <View style={styles.center}>
             <View style={styles.emptyIconCircle}>
-              <Text style={styles.emptyIcon}>📋</Text>
+              <Ionicons name="reader-outline" size={32} color={colors.primary} />
             </View>
             <Text style={styles.emptyTitle}>
               {search ? 'Sin coincidencias' : 'Sin recetas aún'}

@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSettingsStore } from '../../src/stores/useSettingsStore';
 import { AI_PROVIDERS, getProvider } from '../../src/services/AIProviderConfig';
 import { FREE_SEARCH_WEEKLY_LIMIT } from '../../src/config/freeTier';
+import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
 
 import { useUser, useAuth, useClerk } from '@clerk/expo';
@@ -116,9 +117,9 @@ export default function SettingsScreen() {
     const token = await getToken();
     const res = await syncWithCloud(recipeRepository, user.id, token);
     if (res.errors === 0) {
-      showAlert('Sincronizado', 'Tus recetas están completamente actualizadas en la nube.', undefined, '☁️');
+      showAlert('Sincronizado', 'Tus recetas están completamente actualizadas en la nube.', undefined, 'cloud-upload-outline');
     } else {
-      showAlert('Sincronización con avisos', `Se completó la sincronización con ${res.errors} advertencia(s).`, undefined, '⚠️');
+      showAlert('Sincronización con avisos', `Se completó la sincronización con ${res.errors} advertencia(s).`, undefined, 'alert-circle-outline');
     }
   };
 
@@ -136,19 +137,19 @@ export default function SettingsScreen() {
           },
         },
       ],
-      '✦',
+      'log-out-outline',
     );
   };
 
   const handleSave = () => {
     setApiKey(keyInput.trim());
-    showAlert('Guardado', `API key configurada correctamente para ${provider.name}.`, undefined, '✨');
+    showAlert('Guardado', `API key configurada correctamente para ${provider.name}.`, undefined, 'sparkles');
   };
 
   const handleClear = () => {
     clearApiKey();
     setKeyInput('');
-    showAlert('Eliminado', 'API key eliminada correctamente.', undefined, '🗑️');
+    showAlert('Eliminado', 'API key eliminada correctamente.', undefined, 'trash-outline');
   };
 
   const handleSelectProvider = (id: string) => {
@@ -222,12 +223,14 @@ export default function SettingsScreen() {
                   disabled={isSyncing}
                   activeOpacity={0.85}
                 >
+                  <Ionicons name="refresh-outline" size={15} color={colors.white} style={{ marginRight: 6 }} />
                   <Text style={styles.syncBtnText}>
-                    {isSyncing ? 'Sincronizando...' : '🔄 Sincronizar ahora'}
+                    {isSyncing ? 'Sincronizando...' : 'Sincronizar ahora'}
                   </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut} activeOpacity={0.7}>
+                  <Ionicons name="log-out-outline" size={15} color={colors.error} style={{ marginRight: 4 }} />
                   <Text style={styles.signOutBtnText}>Cerrar Sesión</Text>
                 </TouchableOpacity>
               </View>
@@ -235,7 +238,7 @@ export default function SettingsScreen() {
           ) : (
             <View style={styles.guestCard}>
               <View style={styles.guestIconCircle}>
-                <Text style={styles.guestIcon}>☁️</Text>
+                <Ionicons name="cloud-outline" size={28} color={colors.primaryDark} />
               </View>
               <Text style={styles.guestTitle}>Modo Local / Invitado</Text>
               <Text style={styles.guestSubtitle}>
@@ -275,7 +278,10 @@ export default function SettingsScreen() {
                 Usas el modo gratuito: no necesitas ninguna API key. El asistente funciona con un
                 servicio compartido y tiene límites de uso.
               </Text>
-              <Text style={styles.statusOk}>✓ Modo gratis activo</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: spacing.sm }}>
+                <Ionicons name="checkmark-circle" size={16} color={colors.primaryDark} />
+                <Text style={styles.statusOk}>Modo gratis activo</Text>
+              </View>
             </>
           ) : (
             <>
@@ -291,7 +297,7 @@ export default function SettingsScreen() {
             activeOpacity={0.7}
           >
             <Text style={styles.pickerText}>{provider.name}</Text>
-            <Text style={styles.pickerArrow}>▼</Text>
+            <Ionicons name="chevron-down" size={16} color={colors.textSecondary} />
           </TouchableOpacity>
 
           <Modal visible={showProviderPicker} transparent animationType="fade">
@@ -476,7 +482,7 @@ export default function SettingsScreen() {
                   style={styles.saveBtn}
                   onPress={() => {
                     setSerperApiKey(serperKeyInput.trim());
-                    showAlert('Guardado', 'API key de Serper configurada correctamente.', undefined, '✨');
+                    showAlert('Guardado', 'API key de Serper configurada correctamente.', undefined, 'sparkles');
                   }}
                   activeOpacity={0.8}
                 >
@@ -488,7 +494,7 @@ export default function SettingsScreen() {
                     onPress={() => {
                       setSerperApiKey('');
                       setSerperKeyInput('');
-                      showAlert('Eliminado', 'API key de Serper eliminada.', undefined, '🗑️');
+                      showAlert('Eliminado', 'API key de Serper eliminada.', undefined, 'trash-outline');
                     }}
                     activeOpacity={0.8}
                   >

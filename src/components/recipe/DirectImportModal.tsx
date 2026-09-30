@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Platform,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { useRepositories } from '../../data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../stores/useRecipeStore';
@@ -70,7 +71,7 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
         '¡Receta importada!',
         `"${imported.name}" se ha añadido correctamente a tu recetario.`,
         undefined,
-        '✨',
+        'sparkles',
       );
 
       if (onImportSuccess) {
@@ -121,7 +122,8 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
             />
 
             <TouchableOpacity style={styles.pasteBtn} onPress={handlePasteClipboard} activeOpacity={0.7}>
-              <Text style={styles.pasteBtnText}>📋 Pegar desde el portapapeles</Text>
+              <Ionicons name="clipboard-outline" size={14} color={colors.primaryDark} style={{ marginRight: 6 }} />
+              <Text style={styles.pasteBtnText}>Pegar desde el portapapeles</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -133,7 +135,10 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
               {loading ? (
                 <ActivityIndicator color={colors.white} />
               ) : (
-                <Text style={styles.primaryBtnText}>Importar a mis Recetas</Text>
+                <>
+                  <Ionicons name="cloud-download-outline" size={18} color={colors.white} style={{ marginRight: 8 }} />
+                  <Text style={styles.primaryBtnText}>Importar a mis Recetas</Text>
+                </>
               )}
             </TouchableOpacity>
           </View>
@@ -233,6 +238,8 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   pasteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
     alignSelf: 'flex-start',
     backgroundColor: colors.surfaceAlt,
     paddingHorizontal: spacing.sm + 4,
@@ -249,6 +256,7 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
   },
   primaryBtn: {
+    flexDirection: 'row',
     backgroundColor: colors.primary,
     borderRadius: borderRadius.md,
     paddingVertical: spacing.md,

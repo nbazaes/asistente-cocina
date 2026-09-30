@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRepositories } from '../../src/data/repositories/RepositoryProvider';
@@ -275,7 +276,7 @@ export default function AddRecipeScreen() {
           activeOpacity={0.7}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <Text style={styles.cancelBtnIcon}>✕</Text>
+          <Ionicons name="close" size={18} color={colors.textSecondary} />
           <Text style={styles.cancelBtnText}>Cancelar</Text>
         </TouchableOpacity>
         <View style={styles.headerCenter}>
@@ -287,6 +288,7 @@ export default function AddRecipeScreen() {
 
       {isImported && importUrl ? (
         <View style={styles.importBanner}>
+          <Ionicons name="globe-outline" size={14} color={colors.primaryDark} style={{ marginRight: 5 }} />
           <Text style={styles.importBannerText}>
             Importada de {new URL(importUrl).hostname}
           </Text>
@@ -372,7 +374,8 @@ export default function AddRecipeScreen() {
               disabled={!name.trim()}
               activeOpacity={0.8}
             >
-              <Text style={styles.nextBtnText}>Siguiente: Ingredientes →</Text>
+              <Text style={styles.nextBtnText}>Siguiente: Ingredientes</Text>
+              <Ionicons name="arrow-forward" size={16} color={colors.white} style={{ marginLeft: 6 }} />
             </TouchableOpacity>
           </View>
         )}
@@ -384,8 +387,8 @@ export default function AddRecipeScreen() {
                 <View style={styles.cardHeader}>
                   <Text style={styles.cardTitle}>Ingrediente {idx + 1}</Text>
                   {ingredients.length > 1 && (
-                    <TouchableOpacity onPress={() => removeIngredient(ing.localId)}>
-                      <Text style={styles.removeBtn}>🗑️</Text>
+                    <TouchableOpacity onPress={() => removeIngredient(ing.localId)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <Ionicons name="trash-outline" size={18} color={colors.error} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -432,8 +435,11 @@ export default function AddRecipeScreen() {
                     style={[styles.toggleChip, ing.scalable && styles.toggleChipActive]}
                     onPress={() => updateIngredient(ing.localId, 'scalable', !ing.scalable)}
                   >
+                    {ing.scalable ? (
+                      <Ionicons name="checkmark" size={13} color={colors.primaryDark} style={{ marginRight: 3 }} />
+                    ) : null}
                     <Text style={[styles.toggleChipText, ing.scalable && styles.toggleChipTextActive]}>
-                      {ing.scalable ? '✓ Escala con porciones' : 'No escala'}
+                      {ing.scalable ? 'Escala con porciones' : 'No escala'}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -448,20 +454,23 @@ export default function AddRecipeScreen() {
               </View>
             ))}
 
-            <TouchableOpacity style={styles.addBtn} onPress={addIngredient}>
-              <Text style={styles.addBtnText}>+ Añadir ingrediente</Text>
+            <TouchableOpacity style={styles.addBtn} onPress={addIngredient} activeOpacity={0.7}>
+              <Ionicons name="add-circle-outline" size={18} color={colors.primaryDark} style={{ marginRight: 6 }} />
+              <Text style={styles.addBtnText}>Añadir ingrediente</Text>
             </TouchableOpacity>
 
             <View style={styles.navRow}>
-              <TouchableOpacity style={styles.prevBtn} onPress={() => setStep('info')}>
-                <Text style={styles.prevBtnText}>← Info</Text>
+              <TouchableOpacity style={styles.prevBtn} onPress={() => setStep('info')} activeOpacity={0.7}>
+                <Ionicons name="arrow-back" size={16} color={colors.textSecondary} style={{ marginRight: 4 }} />
+                <Text style={styles.prevBtnText}>Info</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.nextBtn}
                 onPress={() => { if (validateIngredients()) setStep('steps'); }}
                 activeOpacity={0.8}
               >
-                <Text style={styles.nextBtnText}>Siguiente: Pasos →</Text>
+                <Text style={styles.nextBtnText}>Siguiente: Pasos</Text>
+                <Ionicons name="arrow-forward" size={16} color={colors.white} style={{ marginLeft: 6 }} />
               </TouchableOpacity>
             </View>
           </View>
@@ -474,8 +483,8 @@ export default function AddRecipeScreen() {
                 <View style={styles.cardHeader}>
                   <Text style={styles.cardTitle}>Paso {idx + 1}</Text>
                   {steps.length > 1 && (
-                    <TouchableOpacity onPress={() => removeStep(st.localId)}>
-                      <Text style={styles.removeBtn}>🗑️</Text>
+                    <TouchableOpacity onPress={() => removeStep(st.localId)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <Ionicons name="trash-outline" size={18} color={colors.error} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -504,21 +513,29 @@ export default function AddRecipeScreen() {
                     style={[styles.toggleChipLarge, st.isTimeDependent && styles.toggleChipActive]}
                     onPress={() => updateStep(st.localId, 'isTimeDependent', !st.isTimeDependent)}
                   >
+                    <Ionicons
+                      name="time-outline"
+                      size={13}
+                      color={st.isTimeDependent ? colors.primaryDark : colors.textSecondary}
+                      style={{ marginRight: 4 }}
+                    />
                     <Text style={[styles.toggleChipText, st.isTimeDependent && styles.toggleChipTextActive]}>
-                      {st.isTimeDependent ? '⏱ Tiempo escala con porciones' : 'Tiempo fijo'}
+                      {st.isTimeDependent ? 'Tiempo escala con porciones' : 'Tiempo fijo'}
                     </Text>
                   </TouchableOpacity>
                 </View>
               </View>
             ))}
 
-            <TouchableOpacity style={styles.addBtn} onPress={addStep}>
-              <Text style={styles.addBtnText}>+ Añadir paso</Text>
+            <TouchableOpacity style={styles.addBtn} onPress={addStep} activeOpacity={0.7}>
+              <Ionicons name="add-circle-outline" size={18} color={colors.primaryDark} style={{ marginRight: 6 }} />
+              <Text style={styles.addBtnText}>Añadir paso</Text>
             </TouchableOpacity>
 
             <View style={styles.navRow}>
-              <TouchableOpacity style={styles.prevBtn} onPress={() => setStep('ingredients')}>
-                <Text style={styles.prevBtnText}>← Ingredientes</Text>
+              <TouchableOpacity style={styles.prevBtn} onPress={() => setStep('ingredients')} activeOpacity={0.7}>
+                <Ionicons name="arrow-back" size={16} color={colors.textSecondary} style={{ marginRight: 4 }} />
+                <Text style={styles.prevBtnText}>Ingredientes</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
@@ -526,7 +543,8 @@ export default function AddRecipeScreen() {
                 disabled={saving}
                 activeOpacity={0.8}
               >
-                  <Text style={styles.saveBtnText}>{saving ? 'Guardando...' : isEditing ? '💾 Guardar cambios' : '💾 Guardar receta'}</Text>
+                <Ionicons name="save-outline" size={18} color={colors.white} style={{ marginRight: 6 }} />
+                <Text style={styles.saveBtnText}>{saving ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Guardar receta'}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -732,6 +750,7 @@ const styles = StyleSheet.create({
   },
   toggleChip: {
     flex: 1,
+    flexDirection: 'row',
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
     borderRadius: borderRadius.sm,
@@ -739,9 +758,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSoft,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   toggleChipLarge: {
     flex: 1,
+    flexDirection: 'row',
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.md,
     borderRadius: borderRadius.sm,
@@ -766,12 +787,14 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
   },
   addBtn: {
+    flexDirection: 'row',
     borderWidth: 1.5,
     borderColor: colors.primaryLight,
     borderStyle: 'dashed',
     borderRadius: borderRadius.md,
     padding: spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: spacing.md,
   },
   addBtnText: {
@@ -787,12 +810,14 @@ const styles = StyleSheet.create({
   },
   prevBtn: {
     flex: 1,
+    flexDirection: 'row',
     paddingVertical: spacing.md,
     borderRadius: borderRadius.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSoft,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   prevBtnText: {
     color: colors.textSecondary,
@@ -802,10 +827,12 @@ const styles = StyleSheet.create({
   },
   nextBtn: {
     flex: 2,
+    flexDirection: 'row',
     paddingVertical: spacing.md,
     borderRadius: borderRadius.md,
     backgroundColor: colors.primary,
     alignItems: 'center',
+    justifyContent: 'center',
     ...shadows.sm,
   },
   nextBtnDisabled: {
@@ -819,10 +846,12 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     flex: 2,
+    flexDirection: 'row',
     paddingVertical: spacing.md,
     borderRadius: borderRadius.md,
     backgroundColor: colors.success,
     alignItems: 'center',
+    justifyContent: 'center',
     ...shadows.sm,
   },
   saveBtnDisabled: {

@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Platform,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ImportedRecipeData } from '../../services/RecipeImportService';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../theme';
@@ -44,7 +45,7 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
 
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Text style={styles.closeBtnText}>✕</Text>
+            <Ionicons name="close" size={18} color={colors.textSecondary} />
           </TouchableOpacity>
           <Text style={styles.headerTitle} numberOfLines={1}>
             {recipe.name}
@@ -56,8 +57,9 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
 
         {importUrl ? (
           <View style={styles.importBanner}>
+            <Ionicons name="globe-outline" size={14} color={colors.primaryDark} style={{ marginRight: 5 }} />
             <Text style={styles.importBannerText}>
-              🌐 Importada desde {new URL(importUrl).hostname}
+              Importada desde {new URL(importUrl).hostname}
             </Text>
           </View>
         ) : null}
@@ -141,7 +143,10 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
                 <View style={styles.stepContent}>
                   <Text style={styles.stepDescription}>{step.description}</Text>
                   {step.durationMinutes != null && step.durationMinutes > 0 ? (
-                    <Text style={styles.stepDuration}>⏱ {step.durationMinutes} min</Text>
+                    <View style={styles.stepDurationRow}>
+                      <Ionicons name="time-outline" size={13} color={colors.textSecondary} style={{ marginRight: 3 }} />
+                      <Text style={styles.stepDuration}>{step.durationMinutes} min</Text>
+                    </View>
                   ) : null}
                 </View>
               </View>
@@ -157,7 +162,8 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
             onPress={() => onSave(recipe, importUrl)}
             activeOpacity={0.85}
           >
-            <Text style={styles.bottomSaveBtnText}>💾 Guardar en mi recetario</Text>
+            <Ionicons name="bookmark-outline" size={18} color={colors.white} style={{ marginRight: 8 }} />
+            <Text style={styles.bottomSaveBtnText}>Guardar en mi recetario</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -242,6 +248,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
   },
   importBanner: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: colors.surfaceMint,
     paddingVertical: spacing.xs + 2,
     paddingHorizontal: spacing.md,
@@ -437,11 +446,15 @@ const styles = StyleSheet.create({
     color: colors.text,
     lineHeight: 20,
   },
+  stepDurationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
   stepDuration: {
     fontSize: fontSize.xs,
     fontFamily: fonts.body,
     color: colors.textSecondary,
-    marginTop: 4,
     fontWeight: '600',
   },
   bottomBar: {
@@ -451,10 +464,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   bottomSaveBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: colors.primary,
     paddingVertical: spacing.md,
     borderRadius: borderRadius.md,
-    alignItems: 'center',
     ...shadows.sm,
   },
   bottomSaveBtnText: {

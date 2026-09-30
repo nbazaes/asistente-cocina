@@ -13,28 +13,26 @@ import { useUser } from '@clerk/expo';
 import { useRepositories } from '../../src/data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../src/stores/useRecipeStore';
 import { RecipeCard } from '../../src/components/recipe/RecipeCard';
+import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
 
-function getTimeContext(): { greeting: string; phrase: string; emoji: string } {
+function getTimeContext(): { greeting: string; phrase: string } {
   const hour = new Date().getHours();
   if (hour >= 5 && hour < 12) {
     return {
       greeting: 'Buenos días',
       phrase: '¿Qué preparamos para empezar el día?',
-      emoji: '☀️',
     };
   }
   if (hour >= 12 && hour < 19) {
     return {
       greeting: 'Buenas tardes',
       phrase: 'El aroma de la cocina te espera',
-      emoji: '🍳',
     };
   }
   return {
     greeting: 'Buenas noches',
     phrase: 'Cenas ligeras y deliciosas para hoy',
-    emoji: '✨',
   };
 }
 
@@ -101,7 +99,7 @@ export default function DashboardScreen() {
             activeOpacity={0.85}
           >
             <View style={styles.actionIconCircle}>
-              <Text style={styles.actionIcon}>+</Text>
+              <Ionicons name="add" size={20} color={colors.primaryDark} />
             </View>
             <Text style={styles.actionLabel}>Nueva{'\n'}Receta</Text>
           </TouchableOpacity>
@@ -112,7 +110,7 @@ export default function DashboardScreen() {
             activeOpacity={0.85}
           >
             <View style={styles.actionIconCircle}>
-              <Text style={styles.actionIcon}>👨‍🍳</Text>
+              <Ionicons name="restaurant-outline" size={18} color={colors.secondary} />
             </View>
             <Text style={styles.actionLabel}>¡A{'\n'}Cocinar!</Text>
           </TouchableOpacity>
@@ -123,7 +121,7 @@ export default function DashboardScreen() {
             activeOpacity={0.85}
           >
             <View style={styles.actionIconCircle}>
-              <Text style={styles.actionIcon}>✦</Text>
+              <Ionicons name="sparkles" size={17} color={colors.lavender} />
             </View>
             <Text style={styles.actionLabel}>Chef{'\n'}IA</Text>
           </TouchableOpacity>
@@ -214,7 +212,7 @@ export default function DashboardScreen() {
         {recipes.length === 0 && (
           <View style={styles.emptyState}>
             <View style={styles.emptyIconCircle}>
-              <Text style={styles.emptyIcon}>🧁</Text>
+              <Ionicons name="book-outline" size={32} color={colors.primaryDark} />
             </View>
             <Text style={styles.emptyTitle}>Tu recetario está vacío</Text>
             <Text style={styles.emptyText}>Crea o importa tu primera receta y empieza a cocinar</Text>

@@ -24,6 +24,7 @@ import { getProvider } from '../../services/AIProviderConfig';
 import { RecipePreviewModal } from './RecipePreviewModal';
 import { useRepositories } from '../../data/repositories/RepositoryProvider';
 import type { ConversationSummary } from '../../data/repositories/interfaces/IChatHistoryRepository';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../theme';
 
 interface Message {
@@ -550,7 +551,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
         ) : (
           <View style={styles.bubbleRowAI}>
             <View style={styles.chefAvatarPill}>
-              <Text style={styles.chefAvatarIcon}>🧑‍🍳</Text>
+              <MaterialCommunityIcons name="chef-hat" size={14} color={colors.primaryDark} style={{ marginRight: 4 }} />
               <Text style={styles.chefAvatarLabel}>Chef IA</Text>
             </View>
             <View style={[styles.bubble, styles.bubbleAI, shadows.sm]}>
@@ -560,21 +561,26 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
         )}
         {showOfferButtons && offer && (
           <View style={styles.offerCard}>
-            <Text style={styles.offerCardText}>💡 ¿Deseas explorar recetas probadas sobre esto?</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}>
+              <Ionicons name="bulb-outline" size={15} color={colors.primaryDark} />
+              <Text style={styles.offerCardText}>¿Deseas explorar recetas probadas sobre esto?</Text>
+            </View>
             <View style={styles.offerRow}>
               <TouchableOpacity
                 style={[styles.offerBtn, styles.offerBtnYes]}
                 onPress={() => handleOfferYes(item.id, offer.query)}
                 activeOpacity={0.8}
               >
-                <Text style={styles.offerBtnYesText}>✓ Sí, buscar recetas</Text>
+                <Ionicons name="search" size={13} color={colors.white} style={{ marginRight: 4 }} />
+                <Text style={styles.offerBtnYesText}>Sí, buscar recetas</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.offerBtn, styles.offerBtnNo]}
                 onPress={() => handleOfferNo(item.id)}
                 activeOpacity={0.8}
               >
-                <Text style={styles.offerBtnNoText}>✕ No, gracias</Text>
+                <Ionicons name="close" size={13} color={colors.textSecondary} style={{ marginRight: 4 }} />
+                <Text style={styles.offerBtnNoText}>No, gracias</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -690,7 +696,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
           activeOpacity={0.7}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <Text style={styles.backBtnIcon}>{onClose ? '✕' : '←'}</Text>
+          <Ionicons name={onClose ? 'close' : 'arrow-back'} size={18} color={colors.primaryDark} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.title}>Chef IA</Text>
@@ -702,22 +708,23 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
             style={styles.headerActionBtn}
             activeOpacity={0.7}
           >
-            <Text style={styles.headerActionText}>✚</Text>
+            <Ionicons name="create-outline" size={17} color={colors.primaryDark} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={openHistory}
             style={styles.headerActionBtn}
             activeOpacity={0.7}
           >
-            <Text style={styles.headerActionText}>🕘</Text>
+            <Ionicons name="time-outline" size={17} color={colors.primaryDark} />
           </TouchableOpacity>
         </View>
       </View>
 
       {aiMode === 'byok' && !apiKey ? (
         <View style={styles.warning}>
+          <Ionicons name="alert-circle-outline" size={16} color={colors.accentDark} style={{ marginRight: 6 }} />
           <Text style={styles.warningText}>
-            ⚠️ API key no configurada. Ve a Ajustes para habilitar el chat.
+            API key no configurada. Ve a Ajustes para habilitar el chat.
           </Text>
         </View>
       ) : (
@@ -738,7 +745,10 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
         ListFooterComponent={
           messages.length <= 1 ? (
             <View style={styles.suggestionsContainer}>
-              <Text style={styles.suggestionsTitle}>💡 Sugerencias rápidas:</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: spacing.xs }}>
+                <Ionicons name="bulb-outline" size={15} color={colors.primaryDark} />
+                <Text style={styles.suggestionsTitle}>Sugerencias rápidas:</Text>
+              </View>
               <View style={styles.suggestionsRow}>
                 {(recipeContext ? QUICK_SUGGESTIONS_RECIPE : QUICK_SUGGESTIONS_GENERAL).map((s, idx) => (
                   <TouchableOpacity
@@ -780,7 +790,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
             onPress={() => setAttachedImage(null)}
             activeOpacity={0.7}
           >
-            <Text style={styles.attachRemoveText}>✕</Text>
+            <Ionicons name="close-circle" size={18} color={colors.error} />
           </TouchableOpacity>
         </View>
       ) : null}
@@ -792,7 +802,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
           disabled={loading}
           activeOpacity={0.7}
         >
-          <Text style={styles.attachBtnText}>📎</Text>
+          <Ionicons name="camera-outline" size={20} color={colors.primary} />
         </TouchableOpacity>
         <TextInput
           style={styles.textInput}
@@ -814,7 +824,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
           disabled={(!input.trim() && !attachedImage) || loading}
           activeOpacity={0.7}
         >
-          <Text style={styles.sendBtnText}>↑</Text>
+          <Ionicons name="arrow-up" size={18} color={colors.white} />
         </TouchableOpacity>
       </View>
       <RecipePreviewModal
@@ -857,8 +867,9 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
                       style={styles.historyItemDelete}
                       onPress={() => deleteConversation(item.id)}
                       activeOpacity={0.7}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >
-                      <Text style={styles.historyItemDeleteText}>✕</Text>
+                      <Ionicons name="trash-outline" size={16} color={colors.textLight} />
                     </TouchableOpacity>
                   </TouchableOpacity>
                 )}
@@ -869,6 +880,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
               onPress={startNewConversation}
               activeOpacity={0.8}
             >
+              <Ionicons name="add-circle-outline" size={18} color={colors.white} style={{ marginRight: 6 }} />
               <Text style={styles.modalNewBtnText}>Nueva conversación</Text>
             </TouchableOpacity>
           </View>
@@ -946,6 +958,9 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   warning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.surfaceButter,
     padding: spacing.sm + 4,
     marginHorizontal: spacing.md,
@@ -1429,10 +1444,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   modalNewBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: colors.primary,
     paddingVertical: spacing.sm + 2,
     borderRadius: borderRadius.full,
-    alignItems: 'center',
     marginTop: spacing.md,
     ...shadows.sm,
   },

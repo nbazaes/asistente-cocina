@@ -19,6 +19,7 @@ import { ServingSelector } from '../../src/components/recipe/ServingSelector';
 import { ChatbotView, type RecipeContext } from '../../src/components/chat/ChatbotView';
 import { DirectShareModal } from '../../src/components/recipe/DirectShareModal';
 import type { RecipeWithDetails, ScaledRecipe } from '../../src/data/models';
+import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
 
 const DIFFICULTY_LABELS: Record<string, string> = {
@@ -125,7 +126,7 @@ export default function RecipeDetailScreen() {
           },
         },
       ],
-      '🗑️',
+      'trash-outline',
     );
   };
 
@@ -163,7 +164,7 @@ export default function RecipeDetailScreen() {
             activeOpacity={0.7}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={styles.backBtnIcon}>←</Text>
+            <Ionicons name="arrow-back" size={20} color={colors.primaryDark} />
           </TouchableOpacity>
           <View style={styles.headerActions}>
             <TouchableOpacity
@@ -172,7 +173,7 @@ export default function RecipeDetailScreen() {
               activeOpacity={0.7}
               hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             >
-              <Text style={styles.actionIconText}>📤</Text>
+              <Ionicons name="share-outline" size={19} color={colors.primaryDark} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => router.push(`/recipe/add?id=${recipe.id}`)}
@@ -180,7 +181,7 @@ export default function RecipeDetailScreen() {
               activeOpacity={0.7}
               hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             >
-              <Text style={styles.actionIconText}>✏️</Text>
+              <Ionicons name="create-outline" size={19} color={colors.primaryDark} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={handleDelete}
@@ -188,7 +189,7 @@ export default function RecipeDetailScreen() {
               activeOpacity={0.7}
               hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             >
-              <Text style={styles.actionIconText}>🗑️</Text>
+              <Ionicons name="trash-outline" size={19} color={colors.error} />
             </TouchableOpacity>
           </View>
         </View>
@@ -265,7 +266,7 @@ export default function RecipeDetailScreen() {
                     activeOpacity={0.7}
                   >
                     <View style={[styles.checkbox, isChecked && styles.checkboxChecked]}>
-                      {isChecked && <Text style={styles.checkmarkText}>✓</Text>}
+                      {isChecked && <Ionicons name="checkmark" size={13} color={colors.white} />}
                     </View>
                     <Text
                       style={[
@@ -317,7 +318,7 @@ export default function RecipeDetailScreen() {
               >
                 <View style={[styles.stepNumber, isCompleted && styles.stepNumberCompleted]}>
                   {isCompleted ? (
-                    <Text style={styles.stepNumberCheck}>✓</Text>
+                    <Ionicons name="checkmark" size={14} color={colors.white} />
                   ) : (
                     <Text style={styles.stepNumberText}>{i + 1}</Text>
                   )}
@@ -333,7 +334,8 @@ export default function RecipeDetailScreen() {
                   </Text>
                   {step.scaledDuration != null && step.scaledDuration > 0 && (
                     <View style={styles.stepTimerPill}>
-                      <Text style={styles.stepTimerText}>⏱ {step.scaledDuration} min</Text>
+                      <Ionicons name="time-outline" size={12} color={colors.textSecondary} style={{ marginRight: 3 }} />
+                      <Text style={styles.stepTimerText}>{step.scaledDuration} min</Text>
                     </View>
                   )}
                 </View>
@@ -349,7 +351,7 @@ export default function RecipeDetailScreen() {
         onPress={() => setChatModalVisible(true)}
         activeOpacity={0.85}
       >
-        <Text style={styles.chatFabIcon}>✦</Text>
+        <Ionicons name="sparkles" size={16} color={colors.white} style={{ marginRight: 6 }} />
         <Text style={styles.chatFabLabel}>Chef IA</Text>
       </TouchableOpacity>
 

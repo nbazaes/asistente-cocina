@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { colors, borderRadius, fonts, shadows, spacing } from '../../theme';
 
 interface ServingSelectorProps {
@@ -36,7 +37,11 @@ export function ServingSelector({
         disabled={value <= min}
         activeOpacity={0.7}
       >
-        <Text style={[styles.btnText, value <= min && styles.btnTextDisabled]}>−</Text>
+        <Ionicons
+          name="remove"
+          size={18}
+          color={value <= min ? colors.textLight : colors.white}
+        />
       </TouchableOpacity>
 
       <View style={styles.valueContainer}>
@@ -59,7 +64,11 @@ export function ServingSelector({
         disabled={value >= max}
         activeOpacity={0.7}
       >
-        <Text style={[styles.btnText, value >= max && styles.btnTextDisabled]}>+</Text>
+        <Ionicons
+          name="add"
+          size={18}
+          color={value >= max ? colors.textLight : colors.white}
+        />
       </TouchableOpacity>
     </View>
   );

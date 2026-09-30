@@ -41,17 +41,17 @@ export function showAlert(
   if (!detectedIcon) {
     const t = (title + ' ' + (message ?? '')).toLowerCase();
     if (t.includes('elimin') || t.includes('borrar') || t.includes('delete') || t.includes('remove')) {
-      detectedIcon = '🗑️';
-    } else if (t.includes('error') || t.includes('fall') || t.includes('inválid') || t.includes('obligatorio')) {
-      detectedIcon = '⚠️';
+      detectedIcon = 'trash-outline';
+    } else if (t.includes('error') || t.includes('fall') || t.includes('inválid') || t.includes('obligatorio') || t.includes('requerid')) {
+      detectedIcon = 'alert-circle-outline';
     } else if (t.includes('sincroniz') || t.includes('nube') || t.includes('cloud')) {
-      detectedIcon = '☁️';
+      detectedIcon = 'cloud-upload-outline';
     } else if (t.includes('guardad') || t.includes('éxito') || t.includes('listo') || t.includes('actualizad') || t.includes('cread')) {
-      detectedIcon = '✨';
+      detectedIcon = 'sparkles';
     } else if (t.includes('import')) {
-      detectedIcon = '📥';
+      detectedIcon = 'download-outline';
     } else {
-      detectedIcon = '✦';
+      detectedIcon = 'information-circle-outline';
     }
   }
 

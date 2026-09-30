@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { Recipe } from '../../data/models';
 import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../theme';
 
@@ -21,19 +22,27 @@ const DIFFICULTY_COLORS: Record<string, { bg: string; text: string }> = {
   hard: { bg: '#FCEBE6', text: '#A8513E' },
 };
 
-const TYPE_EMOJI: Record<string, string> = {
-  dish: '🍽️',
-  dessert: '🍰',
-  drink: '🥤',
-  bakery: '🧁',
-};
-
 const TYPE_BG: Record<string, string> = {
   dish: '#F6F0E6',
   dessert: '#F4ECE6',
   drink: '#EBF2EA',
   bakery: '#F8F1DE',
 };
+
+function RecipeTypeIcon({ type, size = 28 }: { type: string; size?: number }) {
+  switch (type) {
+    case 'dish':
+      return <MaterialCommunityIcons name="silverware-fork-knife" size={size} color={colors.secondary} />;
+    case 'dessert':
+      return <MaterialCommunityIcons name="cake-variant-outline" size={size} color={colors.lavender} />;
+    case 'drink':
+      return <Ionicons name="wine-outline" size={size} color={colors.primary} />;
+    case 'bakery':
+      return <MaterialCommunityIcons name="bread-slice-outline" size={size} color="#A87938" />;
+    default:
+      return <Ionicons name="restaurant-outline" size={size} color={colors.primary} />;
+  }
+}
 
 export function RecipeCard({ recipe, onPress, variant = 'vertical' }: RecipeCardProps) {
   const isVertical = variant === 'vertical';
@@ -67,9 +76,7 @@ export function RecipeCard({ recipe, onPress, variant = 'vertical' }: RecipeCard
           <Image source={{ uri: recipe.imageUri }} style={isVertical ? styles.imageVertical : styles.imageHorizontal} />
         ) : (
           <View style={styles.iconCircle}>
-            <Text style={isVertical ? styles.placeholderVertical : styles.placeholderHorizontal}>
-              {TYPE_EMOJI[recipe.type] ?? '📋'}
-            </Text>
+            <RecipeTypeIcon type={recipe.type} size={isVertical ? 30 : 26} />
           </View>
         )}
         <View style={[styles.diffBadge, { backgroundColor: diffConfig.bg }]}>
@@ -81,9 +88,15 @@ export function RecipeCard({ recipe, onPress, variant = 'vertical' }: RecipeCard
           {recipe.name}
         </Text>
         <View style={styles.metaRow}>
-          <Text style={styles.metaIconText}>⏱ {totalTime} min</Text>
+          <View style={styles.metaItem}>
+            <Ionicons name="time-outline" size={12} color={colors.textLight} />
+            <Text style={styles.metaText}>{totalTime} min</Text>
+          </View>
           <Text style={styles.metaDot}>•</Text>
-          <Text style={styles.metaIconText}>🍴 {recipe.baseServings}</Text>
+          <View style={styles.metaItem}>
+            <Ionicons name="people-outline" size={12} color={colors.textLight} />
+            <Text style={styles.metaText}>{recipe.baseServings}</Text>
+          </View>
         </View>
         {isVertical && recipe.description ? (
           <Text style={styles.description} numberOfLines={2}>
@@ -186,7 +199,12 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 2,
   },
-  metaIconText: {
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  metaText: {
     fontSize: 11,
     color: colors.textSecondary,
     fontFamily: fonts.body,

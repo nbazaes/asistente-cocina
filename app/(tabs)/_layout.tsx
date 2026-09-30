@@ -1,21 +1,29 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, borderRadius } from '../../src/theme';
 
-const TAB_ICONS: Record<string, string> = {
-  home: '🥐',
-  recipes: '📖',
-  settings: '⚙️',
+type TabName = 'home' | 'recipes' | 'settings';
+
+const TAB_ICON_MAP: Record<TabName, { active: keyof typeof Ionicons.glyphMap; inactive: keyof typeof Ionicons.glyphMap }> = {
+  home: { active: 'restaurant', inactive: 'restaurant-outline' },
+  recipes: { active: 'book', inactive: 'book-outline' },
+  settings: { active: 'settings', inactive: 'settings-outline' },
 };
 
-function TabIcon({ name, focused }: { name: string; focused: boolean }) {
+function TabIcon({ name, focused }: { name: TabName; focused: boolean }) {
+  const iconConfig = TAB_ICON_MAP[name];
+  const iconName = focused ? iconConfig.active : iconConfig.inactive;
+
   return (
     <View style={[styles.iconContainer, focused && styles.iconContainerFocused]}>
-      <Text style={[styles.iconText, focused && styles.iconTextFocused]}>
-        {TAB_ICONS[name] ?? '•'}
-      </Text>
+      <Ionicons
+        name={iconName}
+        size={20}
+        color={focused ? colors.primaryDark : colors.textLight}
+      />
     </View>
   );
 }
@@ -72,7 +80,7 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   iconContainer: {
-    width: 38,
+    width: 44,
     height: 30,
     borderRadius: borderRadius.full,
     alignItems: 'center',
@@ -81,12 +89,5 @@ const styles = StyleSheet.create({
   iconContainerFocused: {
     backgroundColor: '#EBF3E6',
   },
-  iconText: {
-    fontSize: 20,
-    opacity: 0.5,
-  },
-  iconTextFocused: {
-    fontSize: 20,
-    opacity: 1,
-  },
 });
+

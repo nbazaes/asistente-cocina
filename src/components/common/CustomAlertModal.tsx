@@ -8,8 +8,41 @@ import {
   TouchableWithoutFeedback,
   Platform,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useAlertStore, type AlertButton } from '../../stores/useAlertStore';
 import { colors, fonts, fontSize, borderRadius, shadows, spacing } from '../../theme';
+
+function getAlertIoniconsName(icon?: string): keyof typeof Ionicons.glyphMap {
+  if (!icon) return 'information-circle-outline';
+  switch (icon) {
+    case 'trash-outline':
+    case '🗑️':
+      return 'trash-outline';
+    case 'alert-circle-outline':
+    case '⚠️':
+      return 'alert-circle-outline';
+    case 'cloud-upload-outline':
+    case 'cloud-outline':
+    case '☁️':
+      return 'cloud-upload-outline';
+    case 'sparkles':
+    case '✨':
+      return 'sparkles';
+    case 'download-outline':
+    case '📥':
+      return 'download-outline';
+    case 'checkmark-circle-outline':
+    case '✓':
+      return 'checkmark-circle-outline';
+    case 'information-circle-outline':
+    case '✦':
+    default:
+      if (icon in Ionicons.glyphMap) {
+        return icon as keyof typeof Ionicons.glyphMap;
+      }
+      return 'information-circle-outline';
+  }
+}
 
 export function CustomAlertModal() {
   const visible = useAlertStore((s) => s.visible);
@@ -33,6 +66,7 @@ export function CustomAlertModal() {
   const isDestructive = buttons.some((b) => b.style === 'destructive');
   const isSingle = buttons.length === 1;
   const isTwoButtons = buttons.length === 2;
+  const ioniconName = getAlertIoniconsName(icon);
 
   return (
     <Modal
@@ -47,16 +81,18 @@ export function CustomAlertModal() {
           <TouchableWithoutFeedback onPress={() => {}}>
             <View style={styles.card}>
               {/* Icon Badge */}
-              {icon ? (
-                <View
-                  style={[
-                    styles.iconCircle,
-                    isDestructive ? styles.iconCircleDestructive : styles.iconCircleDefault,
-                  ]}
-                >
-                  <Text style={styles.iconText}>{icon}</Text>
-                </View>
-              ) : null}
+              <View
+                style={[
+                  styles.iconCircle,
+                  isDestructive ? styles.iconCircleDestructive : styles.iconCircleDefault,
+                ]}
+              >
+                <Ionicons
+                  name={ioniconName}
+                  size={26}
+                  color={isDestructive ? colors.error : colors.primaryDark}
+                />
+              </View>
 
               {/* Title */}
               <Text style={styles.title}>{title}</Text>

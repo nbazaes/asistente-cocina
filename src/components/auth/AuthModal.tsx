@@ -11,6 +11,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSignIn, useSignUp, useSSO, useAuth } from '@clerk/expo';
 import { useRepositories } from '../../data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../stores/useRecipeStore';
@@ -224,7 +225,8 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                   }}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.textBtnText}>← Volver al registro</Text>
+                  <Ionicons name="arrow-back" size={15} color={colors.primaryDark} style={{ marginRight: 4 }} />
+                  <Text style={styles.textBtnText}>Volver al registro</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -240,7 +242,10 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                     {ssoLoading === 'oauth_google' ? (
                       <ActivityIndicator size="small" color={colors.text} />
                     ) : (
-                      <Text style={styles.socialBtnText}>🌐 Continuar con Google</Text>
+                      <>
+                        <Ionicons name="logo-google" size={18} color={colors.text} style={{ marginRight: 8 }} />
+                        <Text style={styles.socialBtnText}>Continuar con Google</Text>
+                      </>
                     )}
                   </TouchableOpacity>
 
@@ -254,9 +259,12 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                       {ssoLoading === 'oauth_apple' ? (
                         <ActivityIndicator size="small" color="#FFF" />
                       ) : (
-                        <Text style={[styles.socialBtnText, styles.appleBtnText]}>
-                           Continuar con Apple
-                        </Text>
+                        <>
+                          <Ionicons name="logo-apple" size={20} color="#FFF" style={{ marginRight: 8 }} />
+                          <Text style={[styles.socialBtnText, styles.appleBtnText]}>
+                            Continuar con Apple
+                          </Text>
+                        </>
                       )}
                     </TouchableOpacity>
                   )}
@@ -489,7 +497,9 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   textBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: spacing.sm,
   },
   textBtnText: {
