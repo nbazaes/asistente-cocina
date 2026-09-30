@@ -134,15 +134,19 @@ export default function RecipesScreen() {
             style={styles.importBtn}
             onPress={() => setImportModalVisible(true)}
             activeOpacity={0.8}
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           >
-            <Text style={styles.importBtnText}>📥 Importar</Text>
+            <Text style={styles.importBtnIcon}>📥</Text>
+            <Text style={styles.importBtnText}>Importar</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.addBtn}
             onPress={() => router.push('/recipe/add')}
             activeOpacity={0.8}
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           >
-            <Text style={styles.addBtnText}>+ Nueva</Text>
+            <Text style={styles.addBtnIcon}>＋</Text>
+            <Text style={styles.addBtnText}>Nueva</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -520,30 +524,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xs,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs + 2,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs + 2,
+    gap: 6,
+    flexShrink: 1,
+    marginRight: spacing.xs,
   },
   title: {
-    fontSize: fontSize.xxl,
+    fontSize: fontSize.xl + 2,
     fontFamily: fonts.display,
     fontWeight: '700',
     color: colors.text,
+    letterSpacing: -0.3,
   },
   countBadge: {
-    backgroundColor: colors.surfaceAlt,
-    paddingHorizontal: 8,
+    backgroundColor: colors.surfaceMint,
+    paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: borderRadius.full,
     borderWidth: 1,
-    borderColor: colors.borderSoft,
+    borderColor: 'rgba(74, 124, 89, 0.15)',
   },
   countBadgeText: {
-    fontSize: fontSize.xs,
+    fontSize: 11,
     fontFamily: fonts.body,
     fontWeight: '700',
     color: colors.primaryDark,
@@ -554,31 +561,47 @@ const styles = StyleSheet.create({
     gap: spacing.xs + 2,
   },
   importBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    height: 36,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSoft,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm + 4,
     borderRadius: borderRadius.full,
     ...shadows.sm,
+  },
+  importBtnIcon: {
+    fontSize: 12,
   },
   importBtnText: {
     color: colors.primaryDark,
     fontWeight: '600',
-    fontSize: fontSize.xs + 1,
+    fontSize: fontSize.xs,
     fontFamily: fonts.body,
   },
   addBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    height: 36,
     backgroundColor: colors.primary,
-    paddingHorizontal: spacing.md + 2,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm + 5,
     borderRadius: borderRadius.full,
     ...shadows.sm,
+  },
+  addBtnIcon: {
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: '700',
   },
   addBtnText: {
     color: colors.white,
     fontWeight: '700',
-    fontSize: fontSize.xs + 1,
+    fontSize: fontSize.xs,
     fontFamily: fonts.body,
   },
 

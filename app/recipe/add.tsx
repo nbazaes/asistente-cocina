@@ -266,14 +266,20 @@ export default function AddRecipeScreen() {
       keyboardVerticalOffset={insets.top}
     >
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.cancelBtn}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.cancelBtn}
+          activeOpacity={0.7}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Text style={styles.cancelBtnIcon}>✕</Text>
           <Text style={styles.cancelBtnText}>Cancelar</Text>
         </TouchableOpacity>
-          <View style={styles.headerCenter}>
-            <Text style={styles.headerTitle}>{isEditing ? 'Editar receta' : isImported ? 'Receta importada' : 'Nueva receta'}</Text>
-            <Text style={styles.headerAccent}>✦</Text>
-          </View>
-        <View style={{ width: 70 }} />
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>{isEditing ? 'Editar receta' : isImported ? 'Receta importada' : 'Nueva receta'}</Text>
+          <Text style={styles.headerAccent}>✦</Text>
+        </View>
+        <View style={{ width: 85 }} />
       </View>
 
       {isImported && importUrl ? (
@@ -543,12 +549,26 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.borderSoft,
   },
   cancelBtn: {
-    width: 70,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 36,
+    paddingHorizontal: spacing.sm + 4,
+    borderRadius: borderRadius.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    ...shadows.sm,
+  },
+  cancelBtnIcon: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textSecondary,
   },
   cancelBtnText: {
-    color: colors.error,
+    color: colors.textSecondary,
     fontFamily: fonts.body,
-    fontSize: fontSize.md,
+    fontSize: fontSize.xs + 1,
     fontWeight: '600',
   },
   headerCenter: {

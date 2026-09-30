@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
+  Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -155,14 +156,21 @@ export default function RecipeDetailScreen() {
       <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 90 + insets.bottom }]} showsVerticalScrollIndicator={false}>
         {/* Navigation Bar */}
         <View style={styles.headerBar}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.7}>
-            <Text style={styles.backBtnText}>← Volver</Text>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backBtn}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.backBtnIcon}>←</Text>
+            <Text style={styles.backBtnText}>Volver</Text>
           </TouchableOpacity>
           <View style={styles.headerActions}>
             <TouchableOpacity
               onPress={() => setShareModalVisible(true)}
               style={styles.actionIconButton}
               activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             >
               <Text style={styles.actionIconText}>📤</Text>
             </TouchableOpacity>
@@ -170,6 +178,7 @@ export default function RecipeDetailScreen() {
               onPress={() => router.push(`/recipe/add?id=${recipe.id}`)}
               style={styles.actionIconButton}
               activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             >
               <Text style={styles.actionIconText}>✏️</Text>
             </TouchableOpacity>
@@ -177,6 +186,7 @@ export default function RecipeDetailScreen() {
               onPress={handleDelete}
               style={[styles.actionIconButton, styles.deleteBtn]}
               activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             >
               <Text style={styles.actionIconText}>🗑️</Text>
             </TouchableOpacity>
@@ -388,15 +398,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: spacing.sm,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
   },
   backBtn: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 38,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    ...shadows.sm,
+  },
+  backBtnIcon: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    marginTop: Platform.OS === 'android' ? -1 : 0,
   },
   backBtnText: {
     color: colors.primaryDark,
-    fontSize: fontSize.sm + 1,
+    fontSize: fontSize.xs + 1,
     fontWeight: '700',
     fontFamily: fonts.body,
   },

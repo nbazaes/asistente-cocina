@@ -687,9 +687,12 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
         <TouchableOpacity
           onPress={onClose ?? (() => router.back())}
           style={styles.backBtn}
+          activeOpacity={0.7}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
+          <Text style={styles.backBtnIcon}>{onClose ? '✕' : '←'}</Text>
           <Text style={styles.backBtnText}>
-            {onClose ? '✕ Cerrar' : '← Volver'}
+            {onClose ? 'Cerrar' : 'Volver'}
           </Text>
         </TouchableOpacity>
         <View style={styles.headerCenter}>
@@ -893,18 +896,32 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.borderSoft,
   },
   backBtn: {
-    width: 70,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 36,
+    paddingHorizontal: spacing.sm + 4,
+    borderRadius: borderRadius.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    ...shadows.sm,
+  },
+  backBtnIcon: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
   backBtnText: {
     color: colors.primaryDark,
-    fontSize: fontSize.md,
-    fontWeight: '600',
+    fontSize: fontSize.xs + 1,
+    fontWeight: '700',
     fontFamily: fonts.body,
   },
   headerCenter: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
   },
   title: {
     fontSize: fontSize.lg,
@@ -913,25 +930,25 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   headerAccent: {
-    fontSize: 14,
+    fontSize: 12,
     color: colors.primary,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    width: 70,
+    gap: spacing.xs + 2,
     justifyContent: 'flex-end',
   },
   headerActionBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSoft,
     justifyContent: 'center',
     alignItems: 'center',
+    ...shadows.sm,
   },
   headerActionText: {
     fontSize: 16,
