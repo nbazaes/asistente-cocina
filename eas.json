@@ -8,6 +8,17 @@
       "android": {
         "buildType": "apk",
         "distribution": "store"
+      },
+      "env": {
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_bWFnaWNhbC1ld2UtOTM1Mi5jbGVyay5hY2NvdW50cy5kZXYk"
+      }
+    },
+    "preview": {
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_bWFnaWNhbC1ld2UtOTM1Mi5jbGVyay5hY2NvdW50cy5kZXYk"
       }
     }
   }

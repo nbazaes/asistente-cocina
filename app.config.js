@@ -59,6 +59,9 @@ const config = {
   },
   extra: {
     router: {},
+    clerkPublishableKey:
+      process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ||
+      "pk_test_bWFnaWNhbC1ld2UtOTM1Mi5jbGVyay5hY2NvdW50cy5kZXYk",
     eas: {
       projectId: "6ffb4f1c-a91f-42d0-bf8d-0dd01543ea12",
     },

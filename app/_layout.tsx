@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View, Text, ActivityIndicator } from 'react-native';
+import Constants from 'expo-constants';
 import { RepositoryProvider } from '../src/data/repositories/RepositoryProvider';
 import { runMigrations } from '../src/data/database/migrations';
 import { seedIfEmpty } from '../src/data/database/seed';
@@ -16,8 +17,12 @@ import { CloudSyncService } from '../src/services/sync/CloudSyncService';
 import { useRepositories } from '../src/data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../src/stores/useRecipeStore';
 import { CustomAlertModal } from '../src/components/common/CustomAlertModal';
+import { ErrorBoundary } from '../src/components/common/ErrorBoundary';
 
-const CLERK_PUBLISHABLE_KEY = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY || '';
+const CLERK_PUBLISHABLE_KEY =
+  process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ||
+  (Constants.expoConfig?.extra?.clerkPublishableKey as string | undefined) ||
+  'pk_test_bWFnaWNhbC1ld2UtOTM1Mi5jbGVyay5hY2NvdW50cy5kZXYk';
 
 function AppContent() {
   const [ready, setReady] = useState(false);
@@ -138,10 +143,12 @@ function AppContent() {
 
 export default function RootLayout() {
   return (
-    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} tokenCache={tokenCache}>
-      <RepositoryProvider>
-        <AppContent />
-      </RepositoryProvider>
-    </ClerkProvider>
+    <ErrorBoundary>
+      <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} tokenCache={tokenCache}>
+        <RepositoryProvider>
+          <AppContent />
+        </RepositoryProvider>
+      </ClerkProvider>
+    </ErrorBoundary>
   );
 }
