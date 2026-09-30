@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -15,6 +14,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRepositories } from '../../src/data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../src/stores/useRecipeStore';
+import { showAlert } from '../../src/stores/useAlertStore';
 import type { Ingredient, Step } from '../../src/data/models';
 import type { ImportedRecipeData } from '../../src/services/RecipeImportService';
 import { generateId } from '../../src/data/repositories/local/helpers';
@@ -82,7 +82,7 @@ export default function AddRecipeScreen() {
         const data = JSON.parse(importedRecipe) as ImportedRecipeData;
         prefillFromImport(data);
       } catch {
-        Alert.alert('Error', 'Datos de receta importada inválidos');
+        showAlert('Error', 'Los datos de la receta importada no son válidos.', undefined, '⚠️');
       }
       return;
     }
@@ -90,7 +90,7 @@ export default function AddRecipeScreen() {
     setLoadingRecipe(true);
     recipeRepository.getById(id).then((r) => {
       if (!r) {
-        Alert.alert('Error', 'Receta no encontrada');
+        showAlert('Error', 'No se encontró la receta solicitada.', undefined, '⚠️');
         router.back();
         return;
       }
@@ -172,20 +172,20 @@ export default function AddRecipeScreen() {
   };
 
   const validateInfo = (): boolean => {
-    if (!name.trim()) { Alert.alert('Error', 'El nombre es obligatorio'); return false; }
-    if (!baseServings || parseInt(baseServings, 10) < 1) { Alert.alert('Error', 'Número de porciones inválido'); return false; }
+    if (!name.trim()) { showAlert('Campo requerido', 'El nombre de la receta es obligatorio.', undefined, '⚠️'); return false; }
+    if (!baseServings || parseInt(baseServings, 10) < 1) { showAlert('Campo requerido', 'Ingresa un número de porciones válido (mínimo 1).', undefined, '⚠️'); return false; }
     return true;
   };
 
   const validateIngredients = (): boolean => {
     const valid = ingredients.filter(i => i.name.trim() && i.quantity > 0);
-    if (valid.length === 0) { Alert.alert('Error', 'Añade al menos un ingrediente válido'); return false; }
+    if (valid.length === 0) { showAlert('Ingredientes requeridos', 'Añade al menos un ingrediente válido con nombre y cantidad.', undefined, '⚠️'); return false; }
     return true;
   };
 
   const validateSteps = (): boolean => {
     const valid = steps.filter(s => s.description.trim());
-    if (valid.length === 0) { Alert.alert('Error', 'Añade al menos un paso'); return false; }
+    if (valid.length === 0) { showAlert('Pasos requeridos', 'Añade al menos un paso de preparación.', undefined, '⚠️'); return false; }
     return true;
   };
 
@@ -247,11 +247,14 @@ export default function AddRecipeScreen() {
         );
       }
 
-      Alert.alert('¡Listo!', isEditing ? 'Receta actualizada correctamente' : 'Receta creada correctamente', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
+      showAlert(
+        '¡Receta guardada!',
+        isEditing ? 'La receta se ha actualizado correctamente.' : 'La receta se ha guardado en tu recetario.',
+        [{ text: 'Continuar', style: 'primary', onPress: () => router.back() }],
+        '✨',
+      );
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      showAlert('Error al guardar', (e as Error).message, undefined, '⚠️');
     } finally {
       setSaving(false);
     }

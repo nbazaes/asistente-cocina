@@ -15,6 +15,7 @@ import { tokenCache } from '../src/services/auth/tokenCache';
 import { CloudSyncService } from '../src/services/sync/CloudSyncService';
 import { useRepositories } from '../src/data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../src/stores/useRecipeStore';
+import { CustomAlertModal } from '../src/components/common/CustomAlertModal';
 
 const CLERK_PUBLISHABLE_KEY = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY || '';
 
@@ -130,6 +131,7 @@ function AppContent() {
           }}
         />
       </Stack>
+      <CustomAlertModal />
     </>
   );
 }

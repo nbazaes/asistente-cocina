@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   Modal,
   FlatList,
   Linking,
@@ -23,6 +22,7 @@ import { useUser, useAuth, useClerk } from '@clerk/expo';
 import { AuthModal } from '../../src/components/auth/AuthModal';
 import { useRepositories } from '../../src/data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../src/stores/useRecipeStore';
+import { showAlert } from '../../src/stores/useAlertStore';
 
 type Mode = 'free' | 'byok';
 
@@ -116,14 +116,16 @@ export default function SettingsScreen() {
     const token = await getToken();
     const res = await syncWithCloud(recipeRepository, user.id, token);
     if (res.errors === 0) {
-      Alert.alert('Sincronizado', 'Tus recetas están actualizadas en la nube.');
+      showAlert('Sincronizado', 'Tus recetas están completamente actualizadas en la nube.', undefined, '☁️');
+    } else {
+      showAlert('Sincronización con avisos', `Se completó la sincronización con ${res.errors} advertencia(s).`, undefined, '⚠️');
     }
   };
 
   const handleSignOut = () => {
-    Alert.alert(
+    showAlert(
       'Cerrar sesión',
-      '¿Deseas cerrar tu sesión de Clerk?',
+      '¿Deseas cerrar tu sesión de Clerk? Tus recetas locales seguirán estando disponibles en tu dispositivo.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -133,19 +135,20 @@ export default function SettingsScreen() {
             await signOut();
           },
         },
-      ]
+      ],
+      '✦',
     );
   };
 
   const handleSave = () => {
     setApiKey(keyInput.trim());
-    Alert.alert('Guardado', `API key configurada para ${provider.name}.`);
+    showAlert('Guardado', `API key configurada correctamente para ${provider.name}.`, undefined, '✨');
   };
 
   const handleClear = () => {
     clearApiKey();
     setKeyInput('');
-    Alert.alert('Eliminado', 'API key eliminada.');
+    showAlert('Eliminado', 'API key eliminada correctamente.', undefined, '🗑️');
   };
 
   const handleSelectProvider = (id: string) => {
@@ -473,7 +476,7 @@ export default function SettingsScreen() {
                   style={styles.saveBtn}
                   onPress={() => {
                     setSerperApiKey(serperKeyInput.trim());
-                    Alert.alert('Guardado', 'API key de Serper configurada.');
+                    showAlert('Guardado', 'API key de Serper configurada correctamente.', undefined, '✨');
                   }}
                   activeOpacity={0.8}
                 >
@@ -485,7 +488,7 @@ export default function SettingsScreen() {
                     onPress={() => {
                       setSerperApiKey('');
                       setSerperKeyInput('');
-                      Alert.alert('Eliminado', 'API key de Serper eliminada.');
+                      showAlert('Eliminado', 'API key de Serper eliminada.', undefined, '🗑️');
                     }}
                     activeOpacity={0.8}
                   >

@@ -691,9 +691,6 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Text style={styles.backBtnIcon}>{onClose ? '✕' : '←'}</Text>
-          <Text style={styles.backBtnText}>
-            {onClose ? 'Cerrar' : 'Volver'}
-          </Text>
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.title}>Chef IA</Text>
@@ -896,27 +893,21 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.borderSoft,
   },
   backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+    width: 36,
     height: 36,
-    paddingHorizontal: spacing.sm + 4,
-    borderRadius: borderRadius.full,
+    borderRadius: 18,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSoft,
+    justifyContent: 'center',
+    alignItems: 'center',
     ...shadows.sm,
   },
   backBtnIcon: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
     color: colors.primaryDark,
-  },
-  backBtnText: {
-    color: colors.primaryDark,
-    fontSize: fontSize.xs + 1,
-    fontWeight: '700',
-    fontFamily: fonts.body,
+    marginTop: Platform.OS === 'android' ? -1 : 0,
   },
   headerCenter: {
     flexDirection: 'row',

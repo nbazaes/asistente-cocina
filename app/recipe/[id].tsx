@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   Modal,
   Platform,
 } from 'react-native';
@@ -14,6 +13,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRepositories } from '../../src/data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../src/stores/useRecipeStore';
+import { useAlertStore, showAlert } from '../../src/stores/useAlertStore';
 import { scaleRecipe, getScaledStepsDescription } from '../../src/services/ScalingService';
 import { ServingSelector } from '../../src/components/recipe/ServingSelector';
 import { ChatbotView, type RecipeContext } from '../../src/components/chat/ChatbotView';
@@ -111,9 +111,9 @@ export default function RecipeDetailScreen() {
 
   const handleDelete = () => {
     if (!recipe) return;
-    Alert.alert(
+    showAlert(
       'Eliminar receta',
-      `¿Seguro que deseas eliminar "${recipe.name}"?`,
+      `¿Seguro que deseas eliminar "${recipe.name}" de tu recetario? Esta acción no se puede deshacer.`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -125,6 +125,7 @@ export default function RecipeDetailScreen() {
           },
         },
       ],
+      '🗑️',
     );
   };
 
@@ -163,7 +164,6 @@ export default function RecipeDetailScreen() {
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Text style={styles.backBtnIcon}>←</Text>
-            <Text style={styles.backBtnText}>Volver</Text>
           </TouchableOpacity>
           <View style={styles.headerActions}>
             <TouchableOpacity
@@ -402,28 +402,21 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
+    width: 38,
     height: 38,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.full,
+    borderRadius: 19,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSoft,
+    justifyContent: 'center',
+    alignItems: 'center',
     ...shadows.sm,
   },
   backBtnIcon: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
     color: colors.primaryDark,
-    marginTop: Platform.OS === 'android' ? -1 : 0,
-  },
-  backBtnText: {
-    color: colors.primaryDark,
-    fontSize: fontSize.xs + 1,
-    fontWeight: '700',
-    fontFamily: fonts.body,
+    marginTop: Platform.OS === 'android' ? -2 : 0,
   },
   headerActions: {
     flexDirection: 'row',

@@ -8,11 +8,11 @@ import {
   Modal,
   ActivityIndicator,
   Platform,
-  Alert,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRepositories } from '../../data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../stores/useRecipeStore';
+import { useAlertStore, showAlert } from '../../stores/useAlertStore';
 import { useUser, useAuth } from '@clerk/expo';
 import { colors, spacing, fontSize, borderRadius, fonts, shadows } from '../../theme';
 
@@ -66,9 +66,11 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
       setInputCode('');
       onClose();
 
-      Alert.alert(
-        '¡Receta Importada!',
-        `"${imported.name}" se ha añadido correctamente a tus recetas.`
+      showAlert(
+        '¡Receta importada!',
+        `"${imported.name}" se ha añadido correctamente a tu recetario.`,
+        undefined,
+        '✨',
       );
 
       if (onImportSuccess) {
