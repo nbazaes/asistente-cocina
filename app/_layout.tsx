@@ -22,7 +22,7 @@ import { ErrorBoundary } from '../src/components/common/ErrorBoundary';
 const CLERK_PUBLISHABLE_KEY =
   process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ||
   (Constants.expoConfig?.extra?.clerkPublishableKey as string | undefined) ||
-  'pk_test_bWFnaWNhbC1ld2UtOTM1Mi5jbGVyay5hY2NvdW50cy5kZXYk';
+  'pk_test_Y2hlZXJmdWwtc2FpbGZpc2gtNDIxNi5jbGVyay5hY2NvdW50cy5kZXYk';
 
 function AppContent() {
   const [ready, setReady] = useState(false);
