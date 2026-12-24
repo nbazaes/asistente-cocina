@@ -57,6 +57,28 @@ export function setFreeSearchQuota(quota: FreeSearchQuota | null): void {
   freeSearchQuota = quota;
 }
 
+const SEARCH_TIMEOUT_MS = 15_000;
+
+function mapSearchHttpError(status: number, isManaged: boolean): Error {
+  if (status === 402) {
+    return new TrialExpiredError();
+  }
+  if (status === 401 || status === 403) {
+    return new Error(
+      isManaged
+        ? 'Tu sesión o prueba no está activa para usar la búsqueda gestionada.'
+        : 'Tu API key de Serper no es válida. Revísala en Ajustes.',
+    );
+  }
+  if (status === 429) {
+    return new Error('Has alcanzado el límite temporal de búsquedas. Inténtalo más tarde.');
+  }
+  if (status >= 500) {
+    return new Error('El servicio de búsqueda tiene un problema temporal. Inténtalo de nuevo.');
+  }
+  return new Error(`No se pudo completar la búsqueda (código ${status}).`);
+}
+
 class SerperWebSearchService implements WebSearchService {
   async search(query: string): Promise<WebSearchResult[]> {
     if (!serperApiKey) {
@@ -69,23 +91,35 @@ class SerperWebSearchService implements WebSearchService {
     ];
     const searchQuery = `${query} ${siteFilters.join(' OR ')}`;
 
-    const response = await fetch('https://google.serper.dev/search', {
-      method: 'POST',
-      headers: {
-        'X-API-KEY': serperApiKey,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        q: searchQuery,
-        num: 5,
-        gl: 'es',
-        hl: 'es',
-      }),
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
+    let response: Response;
+    try {
+      response = await fetch('https://google.serper.dev/search', {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'X-API-KEY': serperApiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          q: searchQuery,
+          num: 5,
+          gl: 'es',
+          hl: 'es',
+        }),
+      });
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new Error('La búsqueda tardó demasiado en responder.');
+      }
+      throw new Error('Sin conexión para buscar recetas en la web.');
+    } finally {
+      clearTimeout(timeout);
+    }
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Error en la búsqueda: ${response.status} ${errorText}`);
+      throw mapSearchHttpError(response.status, false);
     }
 
     const data = (await response.json()) as {
@@ -118,20 +152,32 @@ class ManagedProxyWebSearchService implements WebSearchService {
       headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(MANAGED_SEARCH_PROXY_URL, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        query,
-        num: 5,
-        gl: 'es',
-        hl: 'es',
-      }),
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
+    let response: Response;
+    try {
+      response = await fetch(MANAGED_SEARCH_PROXY_URL, {
+        method: 'POST',
+        signal: controller.signal,
+        headers,
+        body: JSON.stringify({
+          query,
+          num: 5,
+          gl: 'es',
+          hl: 'es',
+        }),
+      });
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new Error('La búsqueda tardó demasiado en responder.');
+      }
+      throw new Error('Sin conexión para buscar recetas en la web.');
+    } finally {
+      clearTimeout(timeout);
+    }
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Error en la búsqueda: ${response.status} ${errorText}`);
+      throw mapSearchHttpError(response.status, true);
     }
 
     const data = (await response.json()) as {

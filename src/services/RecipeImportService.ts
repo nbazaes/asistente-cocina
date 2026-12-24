@@ -55,13 +55,72 @@ function parseIngredient(raw: string): { name: string; quantity: number; unit: s
   return { name: cleaned, quantity: 0, unit: 'unidad', optional };
 }
 
+const IMPORT_TIMEOUT_MS = 10_000;
+const MAX_HTML_LENGTH = 2 * 1024 * 1024; // 2 MB
+
+const PRIVATE_HOST_PATTERNS = [
+  /^localhost$/i,
+  /\.local$/i,
+  /^127\./,
+  /^10\./,
+  /^192\.168\./,
+  /^169\.254\./,
+  /^0\.0\.0\.0$/,
+  /^172\.(1[6-9]|2\d|3[01])\./,
+  /^\[?::1\]?$/,
+  /^\[?(fc|fd|fe80):/i,
+];
+
+function validatePublicRecipeUrl(rawUrl: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    throw new Error('La URL de la receta no es válida.');
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('Solo se permiten enlaces http o https.');
+  }
+
+  if (PRIVATE_HOST_PATTERNS.some((pattern) => pattern.test(parsed.hostname))) {
+    throw new Error('No se permite importar recetas desde direcciones locales o privadas.');
+  }
+
+  return parsed.toString();
+}
+
 export async function importFromUrl(url: string): Promise<ImportedRecipeData> {
-  const response = await fetch(url);
+  const safeUrl = validatePublicRecipeUrl(url);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), IMPORT_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(safeUrl, {
+      signal: controller.signal,
+      headers: { Accept: 'text/html,application/xhtml+xml' },
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error('La página tardó demasiado en responder.');
+    }
+    throw new Error('No se pudo conectar con la página de la receta.');
+  } finally {
+    clearTimeout(timeout);
+  }
+
   if (!response.ok) {
     throw new Error('No se ha encontrado esta receta');
   }
 
-  const html = await response.text();
+  const contentType = response.headers.get('content-type') ?? '';
+  if (contentType && !/text\/html|application\/xhtml|text\/plain/i.test(contentType)) {
+    throw new Error('El enlace no corresponde a una página web de receta.');
+  }
+
+  const rawHtml = await response.text();
+  const html = rawHtml.length > MAX_HTML_LENGTH ? rawHtml.slice(0, MAX_HTML_LENGTH) : rawHtml;
   const jsonLdRegex = /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi;
   const matches = [...html.matchAll(jsonLdRegex)];
 

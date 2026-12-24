@@ -186,20 +186,21 @@ export class SupabaseSubscriptionService implements ISubscriptionService {
       return freshRecord;
     }
 
-    const { error } = await supabase.from('user_entitlements').upsert(
-      {
-        user_id: userId,
-        trial_started_at: freshRecord.trialStartedAt,
-        trial_expires_at: freshRecord.trialExpiresAt,
-        subscription_status: freshRecord.status,
-        pro_expires_at: null,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'user_id' },
-    );
+    // Use server-side SECURITY DEFINER RPC so client RLS never allows direct INSERT/UPDATE on user_entitlements
+    const { data, error } = await supabase
+      .rpc('start_user_trial')
+      .maybeSingle<EntitlementRow>();
+
+    if (!error && data) {
+      return computeEntitlementStatus(
+        data.trial_started_at,
+        data.trial_expires_at,
+        data.pro_expires_at,
+      );
+    }
 
     if (error) {
-      console.warn('Supabase trial upsert warning:', error.message);
+      console.warn('Supabase start_user_trial RPC unavailable; falling back to local trial:', error.message);
     }
 
     return freshRecord;
