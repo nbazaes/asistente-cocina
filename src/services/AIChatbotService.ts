@@ -6,13 +6,18 @@ import { importFromUrl, type ImportedRecipeData } from './RecipeImportService';
 import type { Difficulty, RecipeType } from '../data/models';
 import type { WebSearchResult } from './WebSearchService';
 import {
-  FREE_AI_PROXY_URL,
-  FREE_AI_PROXY_API_KEY,
-  FREE_AI_MODEL,
-  FREE_AI_NOT_CONFIGURED_MESSAGE,
-} from '../config/freeTier';
+  MANAGED_AI_PROXY_URL,
+  MANAGED_AI_PROXY_API_KEY,
+  MANAGED_AI_MODEL,
+  MANAGED_AI_NOT_CONFIGURED_MESSAGE,
+} from '../config/managedTier';
+import {
+  TrialExpiredError,
+  checkManagedAccess,
+  getManagedAuthToken,
+} from './billing/SubscriptionService';
 
-const SYSTEM_PROMPT = `Eres un asistente de cocina experto. SOLO hablas de cocina, gastronomía y alimentación. Ayudas a los usuarios con:
+const SYSTEM_PROMPT = `Eres SonIA, una asistente de cocina experta. SOLO hablas de cocina, gastronomía y alimentación. Ayudas a los usuarios con:
 - Sugerir sustituciones de ingredientes
 - Explicar técnicas de cocina y horneado
 - Ajustar proporciones y tiempos de cocción
@@ -36,12 +41,12 @@ Reglas importantes:
 
 Responde siempre en español, de forma clara y concisa.`;
 
-export type AIMode = 'free' | 'byok';
+export type AIMode = 'managed' | 'byok';
 
 let client: OpenAI | null = null;
 let currentModel: string = 'gpt-4o-mini';
 let currentProviderId: string = 'openai';
-let currentAIMode: AIMode = 'free';
+let currentAIMode: AIMode = 'managed';
 
 export function getAIClient(): OpenAI | null {
   return client;
@@ -76,22 +81,37 @@ export function initializeAI(apiKey: string, providerId: string, model?: string)
   });
 }
 
-export function initializeFreeAI(): void {
-  currentAIMode = 'free';
-  currentProviderId = 'free';
-  currentModel = FREE_AI_MODEL;
+async function managedProxyFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  const token = await getManagedAuthToken();
+  const headers = new Headers(init?.headers);
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  return fetch(input, { ...init, headers });
+}
 
-  if (!FREE_AI_PROXY_URL) {
+export function initializeManagedAI(): void {
+  currentAIMode = 'managed';
+  currentProviderId = 'managed';
+  currentModel = MANAGED_AI_MODEL;
+
+  if (!MANAGED_AI_PROXY_URL) {
     client = null;
     return;
   }
 
   client = new OpenAI({
-    apiKey: FREE_AI_PROXY_API_KEY,
-    baseURL: FREE_AI_PROXY_URL,
+    apiKey: MANAGED_AI_PROXY_API_KEY,
+    baseURL: MANAGED_AI_PROXY_URL,
     dangerouslyAllowBrowser: true,
+    fetch: managedProxyFetch,
   });
 }
+
+export const initializeFreeAI = initializeManagedAI;
 
 export function resetAI(): void {
   client = null;
@@ -101,10 +121,13 @@ export function resetAI(): void {
 }
 
 function assertClient(): OpenAI {
+  if (currentAIMode === 'managed' && !checkManagedAccess()) {
+    throw new TrialExpiredError();
+  }
   if (!client) {
     throw new Error(
-      currentAIMode === 'free'
-        ? FREE_AI_NOT_CONFIGURED_MESSAGE
+      currentAIMode === 'managed'
+        ? MANAGED_AI_NOT_CONFIGURED_MESSAGE
         : 'AI client not initialized. Please configure an API key.',
     );
   }

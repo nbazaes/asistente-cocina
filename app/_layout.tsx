@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View, Text, ActivityIndicator } from 'react-native';
 import Constants from 'expo-constants';
@@ -7,9 +7,10 @@ import { RepositoryProvider } from '../src/data/repositories/RepositoryProvider'
 import { runMigrations } from '../src/data/database/migrations';
 import { seedIfEmpty } from '../src/data/database/seed';
 import { useSettingsStore } from '../src/stores/useSettingsStore';
-import { initializeAI, initializeFreeAI } from '../src/services/AIChatbotService';
+import { initializeAI, initializeManagedAI } from '../src/services/AIChatbotService';
 import { setSerperApiKey, configureSearchMode } from '../src/services/WebSearchService';
-import { colors, fonts } from '../src/theme';
+import { setManagedAuthTokenProvider } from '../src/services/billing/SubscriptionService';
+import { ThemeProvider, useTheme, fonts } from '../src/theme';
 
 import { ClerkProvider, useAuth, useUser } from '@clerk/expo';
 import { tokenCache } from '../src/services/auth/tokenCache';
@@ -27,9 +28,19 @@ const CLERK_PUBLISHABLE_KEY =
 function AppContent() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { colors, isDark } = useTheme();
+  const router = useRouter();
+  const segments = useSegments();
+  const rootNavigationState = useRootNavigationState();
   const { recipeRepository } = useRepositories();
   const { syncWithCloud, loadRecipes } = useRecipeStore();
   const { isSignedIn, userId, getToken } = useAuth();
+  const hasCompletedOnboarding = useSettingsStore((s) => s.hasCompletedOnboarding);
+
+  useEffect(() => {
+    setManagedAuthTokenProvider(() => getToken());
+    return () => setManagedAuthTokenProvider(null);
+  }, [getToken]);
 
   useEffect(() => {
     async function init() {
@@ -48,8 +59,8 @@ function AppContent() {
           searchMode,
         } = useSettingsStore.getState();
 
-        if (aiMode === 'free') {
-          initializeFreeAI();
+        if (aiMode === 'managed') {
+          initializeManagedAI();
         } else if (apiKey) {
           initializeAI(apiKey, providerId, modelId);
         }
@@ -60,6 +71,7 @@ function AppContent() {
         }
 
         useSettingsStore.getState().resetFreeSearchIfNewWeek();
+        useSettingsStore.getState().recomputeLocalEntitlement();
 
         setReady(true);
       } catch (e) {
@@ -69,13 +81,22 @@ function AppContent() {
     init();
   }, []);
 
-  // Automatically migrate guest recipes and sync when user signs in
+  useEffect(() => {
+    if (!ready || !rootNavigationState?.key) return;
+    const inOnboarding = segments[0] === 'onboarding';
+    if (!hasCompletedOnboarding && !inOnboarding) {
+      router.replace('/onboarding');
+    }
+  }, [ready, rootNavigationState?.key, hasCompletedOnboarding, segments, router]);
+
+  // Automatically migrate guest recipes, refresh entitlement, and sync when user signs in
   useEffect(() => {
     if (ready && isSignedIn && userId) {
       (async () => {
         try {
           await CloudSyncService.migrateGuestRecipesToUser(userId, recipeRepository);
           const token = await getToken();
+          await useSettingsStore.getState().refreshEntitlement(userId, token);
           await syncWithCloud(recipeRepository, userId, token);
           await loadRecipes(recipeRepository);
         } catch (syncErr) {
@@ -104,9 +125,17 @@ function AppContent() {
 
   return (
     <>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="onboarding"
+          options={{
+            headerShown: false,
+            animation: 'fade',
+            gestureEnabled: false,
+          }}
+        />
         <Stack.Screen
           name="recipe/[id]"
           options={{
@@ -144,11 +173,13 @@ function AppContent() {
 export default function RootLayout() {
   return (
     <ErrorBoundary>
-      <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} tokenCache={tokenCache}>
-        <RepositoryProvider>
-          <AppContent />
-        </RepositoryProvider>
-      </ClerkProvider>
+      <ThemeProvider>
+        <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} tokenCache={tokenCache}>
+          <RepositoryProvider>
+            <AppContent />
+          </RepositoryProvider>
+        </ClerkProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

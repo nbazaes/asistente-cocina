@@ -1,8 +1,13 @@
 import {
-  FREE_SEARCH_PROXY_URL,
-  FREE_SEARCH_WEEKLY_LIMIT,
-  FREE_SEARCH_NOT_CONFIGURED_MESSAGE,
-} from '../config/freeTier';
+  MANAGED_SEARCH_PROXY_URL,
+  MANAGED_SEARCH_WEEKLY_LIMIT,
+  MANAGED_SEARCH_NOT_CONFIGURED_MESSAGE,
+} from '../config/managedTier';
+import {
+  TrialExpiredError,
+  checkManagedAccess,
+  getManagedAuthToken,
+} from './billing/SubscriptionService';
 
 export interface WebSearchResult {
   title: string;
@@ -14,10 +19,10 @@ export interface WebSearchService {
   search(query: string): Promise<WebSearchResult[]>;
 }
 
-export type SearchMode = 'free' | 'byok';
+export type SearchMode = 'managed' | 'byok';
 
 let serperApiKey: string = '';
-let searchMode: SearchMode = 'free';
+let searchMode: SearchMode = 'managed';
 
 export function setSerperApiKey(key: string): void {
   serperApiKey = key;
@@ -34,7 +39,7 @@ export function getSearchMode(): SearchMode {
 export class FreeSearchLimitError extends Error {
   constructor() {
     super(
-      `Has alcanzado el límite semanal de ${FREE_SEARCH_WEEKLY_LIMIT} búsquedas gratuitas. ` +
+      `Has alcanzado el límite semanal de ${MANAGED_SEARCH_WEEKLY_LIMIT} búsquedas incluidas. ` +
         'Vuelve la próxima semana o configura tu propia clave en Ajustes.',
     );
     this.name = 'FreeSearchLimitError';
@@ -95,17 +100,27 @@ class SerperWebSearchService implements WebSearchService {
   }
 }
 
-class FreeProxyWebSearchService implements WebSearchService {
+class ManagedProxyWebSearchService implements WebSearchService {
   async search(query: string): Promise<WebSearchResult[]> {
-    if (!FREE_SEARCH_PROXY_URL) {
-      throw new Error(FREE_SEARCH_NOT_CONFIGURED_MESSAGE);
+    if (!checkManagedAccess()) {
+      throw new TrialExpiredError();
     }
 
-    const response = await fetch(FREE_SEARCH_PROXY_URL, {
+    if (!MANAGED_SEARCH_PROXY_URL) {
+      throw new Error(MANAGED_SEARCH_NOT_CONFIGURED_MESSAGE);
+    }
+
+    const token = await getManagedAuthToken();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(MANAGED_SEARCH_PROXY_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({
         query,
         num: 5,
@@ -133,7 +148,7 @@ class FreeProxyWebSearchService implements WebSearchService {
 }
 
 const serperService = new SerperWebSearchService();
-const freeService = new FreeProxyWebSearchService();
+const managedService = new ManagedProxyWebSearchService();
 
 export const webSearchService: WebSearchService = {
   async search(query: string): Promise<WebSearchResult[]> {
@@ -141,12 +156,16 @@ export const webSearchService: WebSearchService = {
       return serperService.search(query);
     }
 
-    if (!freeSearchQuota?.canUse()) {
+    if (!checkManagedAccess()) {
+      throw new TrialExpiredError();
+    }
+
+    if (freeSearchQuota && !freeSearchQuota.canUse()) {
       throw new FreeSearchLimitError();
     }
 
-    const results = await freeService.search(query);
-    freeSearchQuota.record();
+    const results = await managedService.search(query);
+    freeSearchQuota?.record();
     return results;
   },
 };

@@ -1,12 +1,9 @@
-export const FREE_AI_PROXY_URL = '';
-export const FREE_AI_PROXY_API_KEY = 'free-tier';
-export const FREE_AI_MODEL = 'gpt-4o-mini';
-
-export const FREE_SEARCH_PROXY_URL = '';
-export const FREE_SEARCH_WEEKLY_LIMIT = 5;
-
-export const FREE_AI_NOT_CONFIGURED_MESSAGE =
-  'El modo gratuito aún no está configurado. Vuelve a intentarlo más tarde.';
-
-export const FREE_SEARCH_NOT_CONFIGURED_MESSAGE =
-  'La búsqueda gratuita aún no está configurada. Vuelve a intentarlo más tarde.';
+export {
+  MANAGED_AI_PROXY_URL as FREE_AI_PROXY_URL,
+  MANAGED_AI_PROXY_API_KEY as FREE_AI_PROXY_API_KEY,
+  MANAGED_AI_MODEL as FREE_AI_MODEL,
+  MANAGED_SEARCH_PROXY_URL as FREE_SEARCH_PROXY_URL,
+  MANAGED_SEARCH_WEEKLY_LIMIT as FREE_SEARCH_WEEKLY_LIMIT,
+  MANAGED_AI_NOT_CONFIGURED_MESSAGE as FREE_AI_NOT_CONFIGURED_MESSAGE,
+  MANAGED_SEARCH_NOT_CONFIGURED_MESSAGE as FREE_SEARCH_NOT_CONFIGURED_MESSAGE,
+} from './managedTier';
