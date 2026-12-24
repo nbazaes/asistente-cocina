@@ -63,7 +63,7 @@ const config = {
     router: {},
     clerkPublishableKey:
       process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ||
-      "pk_test_Y2hlZXJmdWwtc2FpbGZpc2gtNDIxNi5jbGVyay5hY2NvdW50cy5kZXYk",
+      "pk_live_Y2xlcmsuY2xlcmsuYmF6YWVzLmNsJA",
     managedAiProxyUrl: process.env.EXPO_PUBLIC_MANAGED_AI_PROXY_URL || "",
     managedSearchProxyUrl: process.env.EXPO_PUBLIC_MANAGED_SEARCH_PROXY_URL || "",
     eas: {

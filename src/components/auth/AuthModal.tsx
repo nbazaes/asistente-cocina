@@ -12,6 +12,8 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as AuthSession from 'expo-auth-session';
+import * as WebBrowser from 'expo-web-browser';
 import { useSignIn, useSignUp, useSSO, useAuth } from '@clerk/expo';
 import { useRepositories } from '../../data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../stores/useRecipeStore';
@@ -50,6 +52,14 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [ssoLoading, setSsoLoading] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    if (Platform.OS !== 'android' || !visible) return;
+    void WebBrowser.warmUpAsync();
+    return () => {
+      void WebBrowser.coolDownAsync();
+    };
+  }, [visible]);
+
   const isSubmitting =
     signInFetchStatus === 'fetching' || signUpFetchStatus === 'fetching' || ssoLoading !== null;
 
@@ -70,8 +80,12 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
     setErrorMessage(null);
     setSsoLoading(strategy);
     try {
+      const redirectUrl = AuthSession.makeRedirectUri({
+        path: 'sso-callback',
+      });
       const { createdSessionId, setActive, signIn: ssoSignIn, signUp: ssoSignUp } = await startSSOFlow({
         strategy,
+        redirectUrl,
       });
 
       if (createdSessionId && setActive) {
@@ -80,8 +94,13 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
         await handlePostAuthSuccess(uid);
       }
     } catch (err: any) {
-      console.error('SSO error:', err);
-      setErrorMessage(err.message || 'Error al iniciar sesión con el proveedor social.');
+      const detailed =
+        err?.errors?.[0]?.longMessage ||
+        err?.errors?.[0]?.message ||
+        err?.message ||
+        'Error al iniciar sesión con el proveedor social.';
+      console.error('SSO error:', detailed);
+      setErrorMessage(detailed);
     } finally {
       setSsoLoading(null);
     }

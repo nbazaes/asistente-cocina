@@ -23,7 +23,7 @@ import { ErrorBoundary } from '../src/components/common/ErrorBoundary';
 const CLERK_PUBLISHABLE_KEY =
   process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ||
   (Constants.expoConfig?.extra?.clerkPublishableKey as string | undefined) ||
-  'pk_test_Y2hlZXJmdWwtc2FpbGZpc2gtNDIxNi5jbGVyay5hY2NvdW50cy5kZXYk';
+  'pk_live_Y2xlcmsuY2xlcmsuYmF6YWVzLmNsJA';
 
 function AppContent() {
   const [ready, setReady] = useState(false);
@@ -83,7 +83,7 @@ function AppContent() {
 
   useEffect(() => {
     if (!ready || !rootNavigationState?.key) return;
-    const inOnboarding = segments[0] === 'onboarding';
+    const inOnboarding = segments[0] === 'onboarding' || segments[0] === 'sso-callback';
     if (!hasCompletedOnboarding && !inOnboarding) {
       router.replace('/onboarding');
     }
