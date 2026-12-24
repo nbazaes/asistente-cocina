@@ -20,12 +20,12 @@ function getVersionCode() {
 }
 
 const config = {
-  name: "Asistente de cocina",
+  name: "SonIA",
   slug: "asistente-cocina",
   version: getVersion(),
   orientation: "portrait",
   icon: "./assets/icon.png",
-  userInterfaceStyle: "light",
+  userInterfaceStyle: "automatic",
   ios: {
     supportsTablet: true,
   },
@@ -33,7 +33,7 @@ const config = {
     package: "com.nbazaes.asistentecocina",
     versionCode: getVersionCode(),
     adaptiveIcon: {
-      backgroundColor: "#E6F4FE",
+      backgroundColor: "#F6F2E9",
       foregroundImage: "./assets/android-icon-foreground.png",
       backgroundImage: "./assets/android-icon-background.png",
       monochromeImage: "./assets/android-icon-monochrome.png",
@@ -52,6 +52,8 @@ const config = {
     "expo-image-picker",
     "expo-secure-store",
     "expo-status-bar",
+    "expo-web-browser",
+    "expo-font",
     "@clerk/expo",
   ],
   experiments: {
@@ -62,6 +64,8 @@ const config = {
     clerkPublishableKey:
       process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ||
       "pk_test_Y2hlZXJmdWwtc2FpbGZpc2gtNDIxNi5jbGVyay5hY2NvdW50cy5kZXYk",
+    managedAiProxyUrl: process.env.EXPO_PUBLIC_MANAGED_AI_PROXY_URL || "",
+    managedSearchProxyUrl: process.env.EXPO_PUBLIC_MANAGED_SEARCH_PROXY_URL || "",
     eas: {
       projectId: "6ffb4f1c-a91f-42d0-bf8d-0dd01543ea12",
     },

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>SonIA</title>
+  <rect width="1024" height="1024" fill="#F6F2E9"/>
+
+  <!-- Moño -->
+  <path d="M424 345C395 325 382 302 382 272C382 215 438 173 512 173S642 215 642 272C642 302 629 325 600 345Z" fill="#4A6B4E" stroke="#2E4A32" stroke-width="20" stroke-linejoin="round"/>
+
+  <path d="M424 345C435 305 589 305 600 345M462 305C432 265 440 205 480 178M562 305C592 265 584 205 544 178" fill="none" stroke="#2E4A32" stroke-width="16" stroke-linecap="round"/>
+
+  <!-- Cabeza -->
+  <rect x="200" y="336" width="624" height="496" rx="100" fill="#FFFDF8" stroke="#2E4A32" stroke-width="22"/>
+
+  <!-- Pantalla -->
+  <rect x="268" y="440" width="488" height="312" rx="60" fill="none" stroke="#2E4A32" stroke-width="16"/>
+
+  <!-- Lentes, ojos y sonrisa -->
+  <g fill="none" stroke="#8C6D46" stroke-width="20" stroke-linecap="round">
+    <circle cx="401" cy="578" r="78"/>
+    <circle cx="623" cy="578" r="78"/>
+    <path d="M479 570Q512 548 545 570M306 574H323M701 574H718"/>
+    <path d="M376 592C384 558 426 558 434 592M590 592C598 558 640 558 648 592"/>
+    <path d="M454 694Q512 740 570 694"/>
+  </g>
+</svg>
