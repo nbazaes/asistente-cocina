@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sonia-proxy",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-23",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "OPENROUTER_MODEL": "openai/gpt-4o-mini",
+    "MAX_TOKENS": "1400",
+    "DAILY_AI_LIMIT": "25",
+    "WEEKLY_SEARCH_LIMIT": "10",
+    "RATE_LIMIT_PER_MINUTE": "8",
+    "APP_REFERER": "https://sonia.bazaes.cl",
+    "APP_TITLE": "SonIA"
+  }
+  // Descomenta después de crear el namespace KV con: npx wrangler kv namespace create QUOTA_KV
+  // "kv_namespaces": [
+  //   {
+  //     "binding": "QUOTA_KV",
+  //     "id": "REEMPLAZAR_CON_TU_KV_ID"
+  //   }
+  // ]
+}

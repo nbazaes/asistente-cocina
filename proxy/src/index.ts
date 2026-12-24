@@ -1,0 +1,250 @@
+import { verifyClerkJwt } from './auth';
+import { checkAndIncrementQuota, hasActiveEntitlement } from './entitlements';
+import type { Env } from './types';
+
+const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const SERPER_SEARCH_URL = 'https://google.serper.dev/search';
+
+const MAX_BODY_BYTES = 2 * 1024 * 1024; // 2 MB max payload
+const MAX_MESSAGES = 24;
+const MAX_IMAGES_PER_REQUEST = 1;
+const MAX_SEARCH_QUERY_LEN = 160;
+
+const ALLOWED_TOOL_NAMES = new Set([
+  'search_recipes',
+  'import_recipe',
+  'import_recipe_from_image',
+]);
+
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+};
+
+function jsonResponse(body: Record<string, unknown>, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...CORS_HEADERS,
+      'Content-Type': 'application/json',
+    },
+  });
+}
+
+async function readBoundedJson<T>(request: Request): Promise<T | null> {
+  const contentLength = Number(request.headers.get('content-length') ?? '0');
+  if (contentLength > MAX_BODY_BYTES) {
+    return null;
+  }
+
+  const buffer = await request.arrayBuffer();
+  if (buffer.byteLength > MAX_BODY_BYTES) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(new TextDecoder().decode(buffer)) as T;
+  } catch {
+    return null;
+  }
+}
+
+interface IncomingTool {
+  type?: string;
+  function?: { name?: string; description?: string; parameters?: unknown };
+}
+
+interface IncomingChatBody {
+  messages?: Array<{ role?: string; content?: unknown; tool_calls?: unknown; tool_call_id?: string }>;
+  temperature?: number;
+  max_tokens?: number;
+  tools?: IncomingTool[];
+  tool_choice?: string;
+}
+
+function countImages(messages: NonNullable<IncomingChatBody['messages']>): number {
+  let images = 0;
+  for (const msg of messages) {
+    if (Array.isArray(msg.content)) {
+      for (const part of msg.content) {
+        if (typeof part === 'object' && part !== null && (part as { type?: string }).type === 'image_url') {
+          images += 1;
+        }
+      }
+    }
+  }
+  return images;
+}
+
+async function handleChatCompletions(request: Request, env: Env, userId: string): Promise<Response> {
+  const quota = await checkAndIncrementQuota(userId, 'ai', env);
+  if (!quota.allowed) {
+    return jsonResponse(
+      {
+        error:
+          quota.reason === 'rate_limited'
+            ? 'Demasiadas peticiones seguidas. Espera un momento.'
+            : 'Has alcanzado el límite diario de mensajes de tu plan.',
+      },
+      429,
+    );
+  }
+
+  const body = await readBoundedJson<IncomingChatBody>(request);
+  if (!body || !Array.isArray(body.messages) || body.messages.length === 0) {
+    return jsonResponse({ error: 'Solicitud inválida o demasiado grande.' }, 400);
+  }
+
+  const trimmedMessages = body.messages.slice(-MAX_MESSAGES);
+  if (countImages(trimmedMessages) > MAX_IMAGES_PER_REQUEST) {
+    return jsonResponse({ error: 'Solo se permite una imagen por consulta.' }, 400);
+  }
+
+  const serverMaxTokens = Number(env.MAX_TOKENS) || 1400;
+  const requestedTokens = typeof body.max_tokens === 'number' ? body.max_tokens : serverMaxTokens;
+  const safeMaxTokens = Math.max(64, Math.min(requestedTokens, serverMaxTokens));
+
+  const safeTools = Array.isArray(body.tools)
+    ? body.tools.filter(
+        (t) => t?.type === 'function' && t.function?.name && ALLOWED_TOOL_NAMES.has(t.function.name),
+      )
+    : undefined;
+
+  const upstreamPayload: Record<string, unknown> = {
+    model: env.OPENROUTER_MODEL || 'openai/gpt-4o-mini',
+    messages: trimmedMessages,
+    temperature: typeof body.temperature === 'number' ? Math.max(0, Math.min(1.2, body.temperature)) : 0.7,
+    max_tokens: safeMaxTokens,
+  };
+
+  if (safeTools && safeTools.length > 0) {
+    upstreamPayload.tools = safeTools;
+    upstreamPayload.tool_choice = 'auto';
+  }
+
+  const upstreamRes = await fetch(OPENROUTER_CHAT_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': env.APP_REFERER || 'https://sonia.bazaes.cl',
+      'X-Title': env.APP_TITLE || 'SonIA',
+    },
+    body: JSON.stringify(upstreamPayload),
+  });
+
+  if (!upstreamRes.ok) {
+    return jsonResponse(
+      { error: 'El servicio de IA no pudo responder en este momento.' },
+      upstreamRes.status === 429 ? 429 : 502,
+    );
+  }
+
+  return new Response(upstreamRes.body, {
+    status: upstreamRes.status,
+    headers: {
+      ...CORS_HEADERS,
+      'Content-Type': 'application/json',
+    },
+  });
+}
+
+async function handleSearch(request: Request, env: Env, userId: string): Promise<Response> {
+  const quota = await checkAndIncrementQuota(userId, 'search', env);
+  if (!quota.allowed) {
+    return jsonResponse(
+      {
+        error:
+          quota.reason === 'rate_limited'
+            ? 'Demasiadas búsquedas seguidas. Espera un momento.'
+            : 'Has alcanzado el límite semanal de búsquedas incluidas.',
+      },
+      429,
+    );
+  }
+
+  const body = await readBoundedJson<{ query?: string; num?: number }>(request);
+  const query = typeof body?.query === 'string' ? body.query.trim() : '';
+  if (!query || query.length > MAX_SEARCH_QUERY_LEN) {
+    return jsonResponse({ error: 'Consulta de búsqueda inválida.' }, 400);
+  }
+
+  const siteFilter = 'site:recetas.elperiodico.com OR site:divinacocina.es';
+  const num = Math.max(1, Math.min(Number(body?.num) || 5, 5));
+
+  const serperRes = await fetch(SERPER_SEARCH_URL, {
+    method: 'POST',
+    headers: {
+      'X-API-KEY': env.SERPER_API_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      q: `${query} ${siteFilter}`,
+      num,
+      gl: 'es',
+      hl: 'es',
+    }),
+  });
+
+  if (!serperRes.ok) {
+    return jsonResponse(
+      { error: 'No se pudo completar la búsqueda web.' },
+      serperRes.status === 429 ? 429 : 502,
+    );
+  }
+
+  const data = (await serperRes.json()) as {
+    organic?: Array<{ title?: string; link?: string; snippet?: string }>;
+  };
+
+  const results = (data.organic ?? [])
+    .filter((item) => item.title && item.link)
+    .map((item) => ({
+      title: String(item.title),
+      url: String(item.link),
+      snippet: String(item.snippet ?? ''),
+    }));
+
+  return jsonResponse({ results }, 200);
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
+    const url = new URL(request.url);
+    if (request.method === 'GET' && url.pathname === '/health') {
+      return jsonResponse({ ok: true, service: 'sonia-proxy' }, 200);
+    }
+
+    if (request.method !== 'POST') {
+      return jsonResponse({ error: 'Método no permitido.' }, 405);
+    }
+
+    const user = await verifyClerkJwt(request.headers.get('Authorization'), env);
+    if (!user) {
+      return jsonResponse({ error: 'No autorizado.' }, 401);
+    }
+
+    const entitled = await hasActiveEntitlement(user.userId, env);
+    if (!entitled) {
+      return jsonResponse(
+        { error: 'Tu prueba gratuita ha finalizado o no está activa.' },
+        402,
+      );
+    }
+
+    if (url.pathname === '/v1/chat/completions') {
+      return handleChatCompletions(request, env, user.userId);
+    }
+
+    if (url.pathname === '/v1/search') {
+      return handleSearch(request, env, user.userId);
+    }
+
+    return jsonResponse({ error: 'Ruta no encontrada.' }, 404);
+  },
+};

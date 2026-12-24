@@ -1,0 +1,9 @@
+# Copia este archivo a .dev.vars para desarrollo local (NUNCA lo subas a git)
+# En producción usa: npx wrangler secret put <NOMBRE>
+
+OPENROUTER_API_KEY=sk-or-v1-...
+SERPER_API_KEY=...
+CLERK_JWKS_URL=https://tu-instancia.clerk.accounts.dev/.well-known/jwks.json
+CLERK_ISSUER=https://tu-instancia.clerk.accounts.dev
+SUPABASE_URL=https://tu-proyecto.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=eyJ...

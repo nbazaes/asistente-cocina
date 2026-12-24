@@ -57,6 +57,11 @@ yarn-error.*
 # Tareas locales
 tareas.md
 
+# Cloudflare Worker local secrets & build
+proxy/.dev.vars
+proxy/.wrangler/
+proxy/node_modules/
+
 # Hyperframe / video skills
 .agents/skills/embedded-captions/
 .agents/skills/faceless-explainer/
