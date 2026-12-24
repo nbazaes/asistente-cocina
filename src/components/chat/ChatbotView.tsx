@@ -50,9 +50,14 @@ function formatChatError(e: unknown): string {
     return e.message;
   }
   const status = (e as { status?: number })?.status;
+  const code = (e as { code?: string; error?: { code?: string } })?.code ??
+    (e as { error?: { code?: string } })?.error?.code;
   const rawMessage = e instanceof Error ? e.message : String(e ?? '');
   const lower = rawMessage.toLowerCase();
 
+  if (status === 402) {
+    return 'Tu prueba gratuita de 7 días ha finalizado. Activa el Plan Pro o cambia al modo BYOK en Ajustes.';
+  }
   if (status === 401) {
     return 'Tu API key no es válida o expiró. Revísala en Ajustes.';
   }
@@ -63,7 +68,10 @@ function formatChatError(e: unknown): string {
     return 'El modelo seleccionado no está disponible en este proveedor. Prueba elegir otro en Ajustes.';
   }
   if (status === 429) {
-    return 'El servidor está saturado o alcanzaste el límite de peticiones. Espera un momento e inténtalo de nuevo.';
+    if (code === 'quota_exceeded' || lower.includes('límite diario')) {
+      return 'Has alcanzado el límite diario de mensajes del periodo de prueba. Vuelve mañana, activa el Plan Pro sin límites o usa tu propia clave (BYOK) en Ajustes.';
+    }
+    return 'Estás enviando mensajes muy rápido o el servidor está ocupado. Espera unos segundos e inténtalo de nuevo.';
   }
   if (typeof status === 'number' && status >= 500) {
     return 'El proveedor de IA tiene un problema temporal. Vuelve a intentarlo en unos segundos.';

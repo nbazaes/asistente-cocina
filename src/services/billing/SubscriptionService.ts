@@ -1,5 +1,8 @@
-import { TRIAL_DURATION_DAYS, TRIAL_EXPIRED_MESSAGE } from '../../config/managedTier';
-import { getSupabaseClient, isCloudConfigured } from '../cloud/cloudClient';
+import {
+  MANAGED_AI_PROXY_URL,
+  TRIAL_DURATION_DAYS,
+  TRIAL_EXPIRED_MESSAGE,
+} from '../../config/managedTier';
 
 export class TrialExpiredError extends Error {
   constructor(message: string = TRIAL_EXPIRED_MESSAGE) {
@@ -138,72 +141,70 @@ export function hasActiveManagedAccess(status: EntitlementStatus): boolean {
   return status === 'trial_active' || status === 'pro_active';
 }
 
-export class SupabaseSubscriptionService implements ISubscriptionService {
+function getProxyBaseUrl(): string | null {
+  const raw = MANAGED_AI_PROXY_URL.trim();
+  if (!raw) return null;
+  return raw.replace(/\/v1\/?$/, '');
+}
+
+export class ManagedProxySubscriptionService implements ISubscriptionService {
   async getEntitlementStatus(
-    userId: string,
+    _userId: string,
     clerkToken?: string | null,
   ): Promise<EntitlementRecord> {
-    if (!isCloudConfigured()) {
+    const baseUrl = getProxyBaseUrl();
+    if (!baseUrl || !clerkToken) {
       return computeEntitlementStatus(null, null, null);
     }
 
-    const supabase = getSupabaseClient(clerkToken);
-    if (!supabase) {
+    try {
+      const res = await fetch(`${baseUrl}/v1/entitlement`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${clerkToken}`,
+          Accept: 'application/json',
+        },
+      });
+      if (!res.ok) {
+        return computeEntitlementStatus(null, null, null);
+      }
+      const data = (await res.json()) as Partial<EntitlementRecord>;
+      return computeEntitlementStatus(
+        data.trialStartedAt ?? null,
+        data.trialExpiresAt ?? null,
+        data.proExpiresAt ?? null,
+      );
+    } catch {
       return computeEntitlementStatus(null, null, null);
     }
-
-    const { data, error } = await supabase
-      .from('user_entitlements')
-      .select('user_id, trial_started_at, trial_expires_at, subscription_status, pro_expires_at')
-      .eq('user_id', userId)
-      .maybeSingle<EntitlementRow>();
-
-    if (error || !data) {
-      return computeEntitlementStatus(null, null, null);
-    }
-
-    return computeEntitlementStatus(
-      data.trial_started_at,
-      data.trial_expires_at,
-      data.pro_expires_at,
-    );
   }
 
-  async startTrial(userId: string, clerkToken?: string | null): Promise<EntitlementRecord> {
-    const existing = await this.getEntitlementStatus(userId, clerkToken);
-    if (existing.status !== 'none') {
-      return existing;
+  async startTrial(_userId: string, clerkToken?: string | null): Promise<EntitlementRecord> {
+    const baseUrl = getProxyBaseUrl();
+    if (!baseUrl || !clerkToken) {
+      return createLocalTrialRecord();
     }
 
-    const freshRecord = createLocalTrialRecord();
-
-    if (!isCloudConfigured()) {
-      return freshRecord;
-    }
-
-    const supabase = getSupabaseClient(clerkToken);
-    if (!supabase) {
-      return freshRecord;
-    }
-
-    // Use server-side SECURITY DEFINER RPC so client RLS never allows direct INSERT/UPDATE on user_entitlements
-    const { data, error } = await supabase
-      .rpc('start_user_trial')
-      .maybeSingle<EntitlementRow>();
-
-    if (!error && data) {
+    try {
+      const res = await fetch(`${baseUrl}/v1/trial/start`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${clerkToken}`,
+          Accept: 'application/json',
+        },
+      });
+      if (!res.ok) {
+        return createLocalTrialRecord();
+      }
+      const data = (await res.json()) as Partial<EntitlementRecord>;
       return computeEntitlementStatus(
-        data.trial_started_at,
-        data.trial_expires_at,
-        data.pro_expires_at,
+        data.trialStartedAt ?? null,
+        data.trialExpiresAt ?? null,
+        data.proExpiresAt ?? null,
       );
+    } catch {
+      return createLocalTrialRecord();
     }
-
-    if (error) {
-      console.warn('Supabase start_user_trial RPC unavailable; falling back to local trial:', error.message);
-    }
-
-    return freshRecord;
   }
 
   async purchasePro(_userId: string): Promise<PurchaseResult> {
@@ -222,4 +223,4 @@ export class SupabaseSubscriptionService implements ISubscriptionService {
   }
 }
 
-export const subscriptionService: ISubscriptionService = new SupabaseSubscriptionService();
+export const subscriptionService: ISubscriptionService = new ManagedProxySubscriptionService();

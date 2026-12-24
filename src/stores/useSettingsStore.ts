@@ -91,6 +91,15 @@ export const useSettingsStore = create<SettingsState>()(
         setFreeSearchQuota({
           canUse: () => {
             const state = get();
+            const computed = computeEntitlementStatus(
+              state.trialStartedAt,
+              state.trialExpiresAt,
+              state.proExpiresAt,
+            );
+            // Pro plan has no weekly search quota
+            if (computed.status === 'pro_active') {
+              return true;
+            }
             const week = weekStartKey(new Date());
             if (state.freeSearchWeekStart !== week) {
               set({ freeSearchWeekStart: week, freeSearchesUsed: 0 });
@@ -100,6 +109,14 @@ export const useSettingsStore = create<SettingsState>()(
           },
           record: () => {
             const state = get();
+            const computed = computeEntitlementStatus(
+              state.trialStartedAt,
+              state.trialExpiresAt,
+              state.proExpiresAt,
+            );
+            if (computed.status === 'pro_active') {
+              return;
+            }
             const week = weekStartKey(new Date());
             const used = state.freeSearchWeekStart === week ? state.freeSearchesUsed + 1 : 1;
             set({ freeSearchWeekStart: week, freeSearchesUsed: used });

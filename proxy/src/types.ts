@@ -2,12 +2,10 @@ export interface Env {
   // Secrets (configure via `wrangler secret put` or `.dev.vars`)
   OPENROUTER_API_KEY: string;
   SERPER_API_KEY: string;
-  CLERK_JWKS_URL: string;
-  CLERK_ISSUER?: string;
-  SUPABASE_URL: string;
-  SUPABASE_SERVICE_ROLE_KEY: string;
 
   // Non-secret config vars (wrangler.jsonc)
+  CLERK_JWKS_URL: string;
+  CLERK_ISSUER?: string;
   OPENROUTER_MODEL: string;
   MAX_TOKENS?: string;
   DAILY_AI_LIMIT?: string;
@@ -16,7 +14,8 @@ export interface Env {
   APP_REFERER?: string;
   APP_TITLE?: string;
 
-  // Optional KV binding for server-side quotas & rate limiting
+  // Cloudflare bindings
+  DB: D1Database;
   QUOTA_KV?: KVNamespace;
 }
 

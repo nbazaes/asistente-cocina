@@ -9,6 +9,12 @@
       "enabled": true
     }
   },
+  "routes": [
+    {
+      "pattern": "sonia.bazaes.cl",
+      "custom_domain": true
+    }
+  ],
   "vars": {
     "OPENROUTER_MODEL": "openai/gpt-4o-mini",
     "MAX_TOKENS": "1400",
@@ -16,13 +22,21 @@
     "WEEKLY_SEARCH_LIMIT": "10",
     "RATE_LIMIT_PER_MINUTE": "8",
     "APP_REFERER": "https://sonia.bazaes.cl",
-    "APP_TITLE": "SonIA"
-  }
-  // Descomenta después de crear el namespace KV con: npx wrangler kv namespace create QUOTA_KV
-  // "kv_namespaces": [
-  //   {
-  //     "binding": "QUOTA_KV",
-  //     "id": "REEMPLAZAR_CON_TU_KV_ID"
-  //   }
-  // ]
+    "APP_TITLE": "SonIA",
+    "CLERK_ISSUER": "https://clerk.clerk.bazaes.cl",
+    "CLERK_JWKS_URL": "https://clerk.clerk.bazaes.cl/.well-known/jwks.json"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sonia-db",
+      "database_id": "b8f183e3-94d1-45a3-a7d5-1beb135166b1"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "QUOTA_KV",
+      "id": "0a5e91e2f916442cba2455cfc6ea5939"
+    }
+  ]
 }

@@ -400,8 +400,9 @@ export default function SettingsScreen() {
           {searchMode === 'managed' ? (
             <>
               <Text style={styles.freeInfo}>
-                Usas la búsqueda incluida: {freeSearchRemaining} de {MANAGED_SEARCH_WEEKLY_LIMIT} búsquedas
-                restantes esta semana.
+                {entitlement.status === 'pro_active'
+                  ? 'Búsqueda web ilimitada incluida en tu Plan Pro.'
+                  : `Modo prueba: ${freeSearchRemaining} de ${MANAGED_SEARCH_WEEKLY_LIMIT} búsquedas restantes esta semana. El Plan Pro no tiene límite semanal.`}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm }}>
                 <AppIcon name="checkmark-circle" size="sm" color={colors.primaryDark} />

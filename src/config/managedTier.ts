@@ -16,7 +16,10 @@ export const MANAGED_AI_MODEL = 'gpt-4o-mini';
 export const MANAGED_SEARCH_PROXY_URL =
   process.env.EXPO_PUBLIC_MANAGED_SEARCH_PROXY_URL || extra.managedSearchProxyUrl || '';
 
-export const MANAGED_SEARCH_WEEKLY_LIMIT = 25;
+export const TRIAL_DAILY_AI_LIMIT = 25;
+export const MANAGED_SEARCH_WEEKLY_LIMIT = 10;
+
+export const TRIAL_QUOTA_FINE_PRINT = `Durante los ${TRIAL_DURATION_DAYS} días de prueba incluye hasta ${TRIAL_DAILY_AI_LIMIT} mensajes diarios con SonIA y ${MANAGED_SEARCH_WEEKLY_LIMIT} búsquedas web semanales. El Plan Pro no tiene estos límites de cuota.`;
 
 export const MANAGED_AI_NOT_CONFIGURED_MESSAGE =
   'El servicio gestionado de IA aún no está disponible en este entorno. Puedes configurar tus propias claves en Ajustes (BYOK).';

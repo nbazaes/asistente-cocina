@@ -20,7 +20,7 @@ import { useSettingsStore, type OnboardingChoice } from '../src/stores/useSettin
 import { AuthModal } from '../src/components/auth/AuthModal';
 import { ByokConfigForm } from '../src/components/settings/ByokConfigForm';
 import { UpgradeModal } from '../src/components/billing/UpgradeModal';
-import { TRIAL_DURATION_DAYS } from '../src/config/managedTier';
+import { TRIAL_DURATION_DAYS, TRIAL_QUOTA_FINE_PRINT } from '../src/config/managedTier';
 import type { EntitlementRecord } from '../src/services/billing/SubscriptionService';
 import {
   useTheme,
@@ -263,6 +263,8 @@ export default function OnboardingScreen() {
                   <Text style={styles.bulletText}>Sincronización en la nube con cuenta Clerk</Text>
                 </View>
               </View>
+
+              <Text style={styles.finePrint}>{TRIAL_QUOTA_FINE_PRINT}</Text>
             </PressableScale>
 
             <PressableScale
@@ -338,6 +340,10 @@ export default function OnboardingScreen() {
                 <Text style={styles.activationText}>
                   Inicia sesión con Clerk para activar tus {TRIAL_DURATION_DAYS} días de prueba
                   preconfigurados y sincronizar tus recetas entre dispositivos.
+                </Text>
+
+                <Text style={[styles.finePrint, { textAlign: 'center', marginTop: -spacing.sm, marginBottom: spacing.md }]}>
+                  {TRIAL_QUOTA_FINE_PRINT}
                 </Text>
 
                 <TouchableOpacity
@@ -730,6 +736,13 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontSize: fontSize.xs + 1,
     fontFamily: fonts.body,
     color: colors.text,
+  },
+  finePrint: {
+    fontSize: 11,
+    fontFamily: fonts.body,
+    color: colors.textLight,
+    lineHeight: 15,
+    marginTop: spacing.sm,
   },
   primaryBtn: {
     flexDirection: 'row',

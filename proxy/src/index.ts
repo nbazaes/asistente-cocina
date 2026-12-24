@@ -1,5 +1,11 @@
 import { verifyClerkJwt } from './auth';
-import { checkAndIncrementQuota, hasActiveEntitlement } from './entitlements';
+import {
+  checkAndIncrementQuota,
+  getEntitlement,
+  startOrGetTrial,
+  type EntitlementTier,
+} from './entitlements';
+import { renderHomePage, renderPrivacyPage, renderTermsPage } from './pages';
 import type { Env } from './types';
 
 const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
@@ -77,15 +83,21 @@ function countImages(messages: NonNullable<IncomingChatBody['messages']>): numbe
   return images;
 }
 
-async function handleChatCompletions(request: Request, env: Env, userId: string): Promise<Response> {
-  const quota = await checkAndIncrementQuota(userId, 'ai', env);
+async function handleChatCompletions(
+  request: Request,
+  env: Env,
+  userId: string,
+  tier: Exclude<EntitlementTier, 'none'>,
+): Promise<Response> {
+  const quota = await checkAndIncrementQuota(userId, 'ai', tier, env);
   if (!quota.allowed) {
     return jsonResponse(
       {
+        code: quota.reason,
         error:
           quota.reason === 'rate_limited'
-            ? 'Demasiadas peticiones seguidas. Espera un momento.'
-            : 'Has alcanzado el límite diario de mensajes de tu plan.',
+            ? 'Estás enviando mensajes muy rápido. Espera unos segundos.'
+            : 'Has alcanzado el límite diario de mensajes del periodo de prueba.',
       },
       429,
     );
@@ -150,15 +162,21 @@ async function handleChatCompletions(request: Request, env: Env, userId: string)
   });
 }
 
-async function handleSearch(request: Request, env: Env, userId: string): Promise<Response> {
-  const quota = await checkAndIncrementQuota(userId, 'search', env);
+async function handleSearch(
+  request: Request,
+  env: Env,
+  userId: string,
+  tier: Exclude<EntitlementTier, 'none'>,
+): Promise<Response> {
+  const quota = await checkAndIncrementQuota(userId, 'search', tier, env);
   if (!quota.allowed) {
     return jsonResponse(
       {
+        code: quota.reason,
         error:
           quota.reason === 'rate_limited'
-            ? 'Demasiadas búsquedas seguidas. Espera un momento.'
-            : 'Has alcanzado el límite semanal de búsquedas incluidas.',
+            ? 'Demasiadas búsquedas seguidas. Espera unos segundos.'
+            : 'Has alcanzado el límite semanal de búsquedas del periodo de prueba.',
       },
       429,
     );
@@ -216,8 +234,28 @@ export default {
     }
 
     const url = new URL(request.url);
-    if (request.method === 'GET' && url.pathname === '/health') {
-      return jsonResponse({ ok: true, service: 'sonia-proxy' }, 200);
+    if (request.method === 'GET') {
+      if (url.pathname === '/' || url.pathname === '') {
+        return renderHomePage();
+      }
+      if (url.pathname === '/privacidad' || url.pathname === '/privacy') {
+        return renderPrivacyPage();
+      }
+      if (url.pathname === '/terminos' || url.pathname === '/terms') {
+        return renderTermsPage();
+      }
+      if (url.pathname === '/health') {
+        return jsonResponse({ ok: true, service: 'sonia-proxy' }, 200);
+      }
+    }
+
+    if (request.method === 'GET' && url.pathname === '/v1/entitlement') {
+      const user = await verifyClerkJwt(request.headers.get('Authorization'), env);
+      if (!user) {
+        return jsonResponse({ error: 'No autorizado.' }, 401);
+      }
+      const record = await getEntitlement(user.userId, env);
+      return jsonResponse(record as unknown as Record<string, unknown>, 200);
     }
 
     if (request.method !== 'POST') {
@@ -229,20 +267,25 @@ export default {
       return jsonResponse({ error: 'No autorizado.' }, 401);
     }
 
-    const entitled = await hasActiveEntitlement(user.userId, env);
-    if (!entitled) {
+    if (url.pathname === '/v1/trial/start') {
+      const record = await startOrGetTrial(user.userId, env);
+      return jsonResponse(record as unknown as Record<string, unknown>, 200);
+    }
+
+    const entitlement = await getEntitlement(user.userId, env);
+    if (entitlement.tier === 'none') {
       return jsonResponse(
-        { error: 'Tu prueba gratuita ha finalizado o no está activa.' },
+        { code: 'trial_expired', error: 'Tu prueba gratuita ha finalizado o no está activa.' },
         402,
       );
     }
 
     if (url.pathname === '/v1/chat/completions') {
-      return handleChatCompletions(request, env, user.userId);
+      return handleChatCompletions(request, env, user.userId, entitlement.tier);
     }
 
     if (url.pathname === '/v1/search') {
-      return handleSearch(request, env, user.userId);
+      return handleSearch(request, env, user.userId, entitlement.tier);
     }
 
     return jsonResponse({ error: 'Ruta no encontrada.' }, 404);
