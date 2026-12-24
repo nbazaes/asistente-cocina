@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   Image,
   Modal,
+  Animated,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
@@ -19,13 +20,128 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sendMessage, type AIToolResult, type ChatMessage } from '../../services/AIChatbotService';
 import { webSearchService, FreeSearchLimitError } from '../../services/WebSearchService';
 import { importFromUrl, type ImportedRecipeData } from '../../services/RecipeImportService';
+import { safeHostname } from '../../utils/url';
+import {
+  TrialExpiredError,
+  computeEntitlementStatus,
+} from '../../services/billing/SubscriptionService';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { getProvider } from '../../services/AIProviderConfig';
 import { RecipePreviewModal } from './RecipePreviewModal';
+import { UpgradeModal } from '../billing/UpgradeModal';
 import { useRepositories } from '../../data/repositories/RepositoryProvider';
 import type { ConversationSummary } from '../../data/repositories/interfaces/IChatHistoryRepository';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../theme';
+import { Ionicons } from '@expo/vector-icons';
+import { SoniaAvatar } from '../common/SoniaAvatar';
+import { FadeSlideIn, useReducedMotion } from '../motion';
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+  spacing,
+  fontSize,
+  borderRadius,
+  shadows,
+  fonts,
+} from '../../theme';
+
+function formatChatError(e: unknown): string {
+  if (e instanceof TrialExpiredError) {
+    return e.message;
+  }
+  const status = (e as { status?: number })?.status;
+  const rawMessage = e instanceof Error ? e.message : String(e ?? '');
+  const lower = rawMessage.toLowerCase();
+
+  if (status === 401) {
+    return 'Tu API key no es válida o expiró. Revísala en Ajustes.';
+  }
+  if (status === 403) {
+    return 'Tu cuenta no tiene permisos para este modelo o proveedor. Revísalo en Ajustes.';
+  }
+  if (status === 404) {
+    return 'El modelo seleccionado no está disponible en este proveedor. Prueba elegir otro en Ajustes.';
+  }
+  if (status === 429) {
+    return 'El servidor está saturado o alcanzaste el límite de peticiones. Espera un momento e inténtalo de nuevo.';
+  }
+  if (typeof status === 'number' && status >= 500) {
+    return 'El proveedor de IA tiene un problema temporal. Vuelve a intentarlo en unos segundos.';
+  }
+  if (
+    lower.includes('network request failed') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('networkerror') ||
+    lower.includes('timeout') ||
+    lower.includes('aborted')
+  ) {
+    return 'Sin conexión a internet. Tus recetas locales siguen disponibles; vuelve a intentarlo cuando recuperes señal.';
+  }
+  return rawMessage || 'Ocurrió un error inesperado al consultar a SonIA. Inténtalo de nuevo.';
+}
+
+// In-memory only: resets when the app is closed so every new app session starts a fresh chat.
+let activeSessionConversationId: string | null = null;
+
+function TypingIndicatorBubble() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const reducedMotion = useReducedMotion();
+  const dot1 = useRef(new Animated.Value(0.35)).current;
+  const dot2 = useRef(new Animated.Value(0.35)).current;
+  const dot3 = useRef(new Animated.Value(0.35)).current;
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const pulse = (val: Animated.Value, delay: number) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(delay),
+          Animated.timing(val, { toValue: 1, duration: 280, useNativeDriver: true }),
+          Animated.timing(val, { toValue: 0.35, duration: 280, useNativeDriver: true }),
+          Animated.delay(240),
+        ]),
+      );
+
+    const a1 = pulse(dot1, 0);
+    const a2 = pulse(dot2, 140);
+    const a3 = pulse(dot3, 280);
+    a1.start();
+    a2.start();
+    a3.start();
+
+    return () => {
+      a1.stop();
+      a2.stop();
+      a3.stop();
+    };
+  }, [dot1, dot2, dot3, reducedMotion]);
+
+  return (
+    <FadeSlideIn offsetY={8} duration={200}>
+      <View style={styles.bubbleRowAI}>
+        <View style={styles.chefAvatarPill}>
+          <SoniaAvatar size={18} />
+          <Text style={[styles.chefAvatarLabel, { marginLeft: 5 }]}>SonIA</Text>
+        </View>
+        <View style={[styles.bubble, styles.bubbleAI, shadows.sm, { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: spacing.md }]}>
+          {[dot1, dot2, dot3].map((dot, idx) => (
+            <Animated.View
+              key={idx}
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: 3.5,
+                backgroundColor: colors.primary,
+                opacity: dot,
+              }}
+            />
+          ))}
+        </View>
+      </View>
+    </FadeSlideIn>
+  );
+}
 
 interface Message {
   id: string;
@@ -156,30 +272,47 @@ function buildRecipeSystemMessage(ctx: RecipeContext): string {
 export function ChatbotView({ onClose, recipeContext }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { apiKey, providerId, modelId, aiMode, searchMode } = useSettingsStore();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const {
+    apiKey,
+    providerId,
+    modelId,
+    aiMode,
+    searchMode,
+    trialStartedAt,
+    trialExpiresAt,
+    proExpiresAt,
+    setAiMode,
+    setSearchMode,
+  } = useSettingsStore();
   const serperApiKey = useSettingsStore((s) => s.serperApiKey);
   const provider = getProvider(providerId);
   const activeModelId = modelId || provider.defaultModel;
   const modelName = provider.models.find((m) => m.id === activeModelId)?.name ?? activeModelId;
   const searchConfigured = searchMode === 'byok' ? !!serperApiKey : true;
+  const entitlement = computeEntitlementStatus(trialStartedAt, trialExpiresAt, proExpiresAt);
+  const isManagedExpired = aiMode === 'managed' && entitlement.status === 'trial_expired';
+  const [upgradeModalVisible, setUpgradeModalVisible] = useState(false);
 
   const getInitialMessage = (): Message => {
     if (recipeContext) {
       return {
         id: '1',
         role: 'assistant',
-        content: `¡Hola! Veo que estás viendo *${recipeContext.name}*. ¿En qué te puedo ayudar con esta receta? Puedo explicarte los pasos, sugerir sustituciones de ingredientes, ajustar las cantidades para más o menos porciones, o resolver cualquier duda que tengas.`,
+        content: `¡Hola! Soy **SonIA** y veo que estás viendo *${recipeContext.name}*. ¿En qué te puedo ayudar con esta receta? Puedo explicarte los pasos, sugerir sustituciones de ingredientes, ajustar las cantidades para más o menos porciones, o resolver cualquier duda que tengas.`,
       };
     }
     return {
       id: '1',
       role: 'assistant',
       content:
-        '¡Hola! Soy tu chef IA. Pregúntame cualquier cosa sobre cocina: recetas, sustituciones, técnicas, o dime qué ingredientes tienes y te sugiero qué preparar. También puedo buscar recetas online o importarlas si me pasas un enlace.',
+        '¡Hola! Soy **SonIA**, tu asistente de cocina. Pregúntame cualquier cosa sobre recetas, sustituciones o técnicas, o dime qué ingredientes tienes y te sugiero qué preparar. También puedo buscar recetas online o importarlas desde un enlace o foto.',
     };
   };
 
-  const [messages, setMessages] = useState<Message[]>([getInitialMessage()]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [introTyping, setIntroTyping] = useState(false);
   const [input, setInput] = useState('');
   const [attachedImage, setAttachedImage] = useState<{ uri: string; dataUri: string } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -192,6 +325,8 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
   const [historyList, setHistoryList] = useState<ConversationSummary[]>([]);
   const flatListRef = useRef<FlatList<Message>>(null);
   const conversationIdRef = useRef<string | null>(null);
+  const introTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reducedMotion = useReducedMotion();
   const { chatHistoryRepository } = useRepositories();
 
   const handleAttachImage = useCallback(async () => {
@@ -257,23 +392,57 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
     [],
   );
 
-  const restoreLatestConversation = useCallback(async () => {
-    if (recipeContext) return;
+  const triggerNewChatIntro = useCallback(() => {
+    if (introTimerRef.current) {
+      clearTimeout(introTimerRef.current);
+      introTimerRef.current = null;
+    }
+    if (reducedMotion) {
+      setIntroTyping(false);
+      setMessages([getInitialMessage()]);
+      return;
+    }
+    setMessages([]);
+    setIntroTyping(true);
+    introTimerRef.current = setTimeout(() => {
+      setIntroTyping(false);
+      setMessages([getInitialMessage()]);
+      introTimerRef.current = null;
+    }, 650);
+  }, [reducedMotion, recipeContext]);
+
+  const initConversationForSession = useCallback(async () => {
+    // Recipe-context chat or brand-new app session always starts a fresh conversation with animated greeting
+    if (recipeContext || !activeSessionConversationId) {
+      conversationIdRef.current = null;
+      triggerNewChatIntro();
+      return;
+    }
     try {
-      const latest = await chatHistoryRepository.getLatestConversation();
-      if (!latest) return;
-      const rows = await chatHistoryRepository.getMessages(latest.id);
-      if (rows.length === 0) return;
-      conversationIdRef.current = latest.id;
+      const rows = await chatHistoryRepository.getMessages(activeSessionConversationId);
+      if (rows.length === 0) {
+        activeSessionConversationId = null;
+        conversationIdRef.current = null;
+        triggerNewChatIntro();
+        return;
+      }
+      conversationIdRef.current = activeSessionConversationId;
+      setIntroTyping(false);
       setMessages(toMessages(rows));
     } catch {
-      // la persistencia nunca debe romper el chat
+      triggerNewChatIntro();
     }
-  }, [chatHistoryRepository, toMessages, recipeContext]);
+  }, [chatHistoryRepository, toMessages, recipeContext, triggerNewChatIntro]);
 
   useEffect(() => {
-    restoreLatestConversation();
-  }, [restoreLatestConversation]);
+    initConversationForSession();
+    return () => {
+      if (introTimerRef.current) {
+        clearTimeout(introTimerRef.current);
+        introTimerRef.current = null;
+      }
+    };
+  }, [initConversationForSession]);
 
   const persistTurn = async (userMsg: Message, aiMsg: Message) => {
     try {
@@ -284,6 +453,9 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
         );
         convId = conv.id;
         conversationIdRef.current = convId;
+        if (!recipeContext) {
+          activeSessionConversationId = convId;
+        }
       }
       await chatHistoryRepository.appendMessages(convId, [
         { role: 'user', content: userMsg.content, imageDataUri: userMsg.imageDataUri ?? null },
@@ -305,9 +477,17 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
   };
 
   const loadConversation = async (conv: ConversationSummary) => {
+    if (introTimerRef.current) {
+      clearTimeout(introTimerRef.current);
+      introTimerRef.current = null;
+    }
+    setIntroTyping(false);
     try {
       const rows = await chatHistoryRepository.getMessages(conv.id);
       conversationIdRef.current = conv.id;
+      if (!recipeContext) {
+        activeSessionConversationId = conv.id;
+      }
       setMessages(toMessages(rows));
     } catch {
       // noop
@@ -320,7 +500,10 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
       await chatHistoryRepository.deleteConversation(id);
       if (conversationIdRef.current === id) {
         conversationIdRef.current = null;
-        setMessages([getInitialMessage()]);
+        if (activeSessionConversationId === id) {
+          activeSessionConversationId = null;
+        }
+        triggerNewChatIntro();
       }
       setHistoryList((prev) => prev.filter((c) => c.id !== id));
     } catch {
@@ -330,10 +513,13 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
 
   const startNewConversation = () => {
     conversationIdRef.current = null;
-    setMessages([getInitialMessage()]);
+    if (!recipeContext) {
+      activeSessionConversationId = null;
+    }
     setInput('');
     setAttachedImage(null);
     setHistoryVisible(false);
+    triggerNewChatIntro();
   };
 
   const handleSend = useCallback(async () => {
@@ -347,7 +533,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
         id: Date.now().toString(),
         role: 'assistant',
         content:
-          '⚠️ No has configurado una API key. Ve a Ajustes para configurarla.',
+          'No has configurado una API key. Ve a Ajustes para configurarla.',
       };
       setMessages((prev) => [
         ...prev,
@@ -405,14 +591,13 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
       setMessages((prev) => [...prev, aiMsg]);
       await persistTurn(userMsg, aiMsg);
     } catch (e) {
-      const status = (e as { status?: number }).status;
+      if (e instanceof TrialExpiredError) {
+        setUpgradeModalVisible(true);
+      }
       const errMsg: Message = {
         id: Date.now().toString() + 'e',
         role: 'assistant',
-        content:
-          status === 429
-            ? 'El servidor está saturado. He intentado varias veces; espera un momento e inténtalo de nuevo.'
-            : `Error: ${(e as Error).message}`,
+        content: formatChatError(e),
       };
       setMessages((prev) => [...prev, errMsg]);
       await persistTurn(userMsg, errMsg);
@@ -549,15 +734,17 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
             </View>
           </View>
         ) : (
-          <View style={styles.bubbleRowAI}>
-            <View style={styles.chefAvatarPill}>
-              <MaterialCommunityIcons name="chef-hat" size={14} color={colors.primaryDark} style={{ marginRight: 4 }} />
-              <Text style={styles.chefAvatarLabel}>Chef IA</Text>
+          <FadeSlideIn offsetY={item.id === '1' ? 10 : 0} duration={item.id === '1' ? 280 : 0}>
+            <View style={styles.bubbleRowAI}>
+              <View style={styles.chefAvatarPill}>
+                <SoniaAvatar size={18} />
+                <Text style={[styles.chefAvatarLabel, { marginLeft: 5 }]}>SonIA</Text>
+              </View>
+              <View style={[styles.bubble, styles.bubbleAI, shadows.sm]}>
+                <MarkdownText style={styles.bubbleText}>{displayContent}</MarkdownText>
+              </View>
             </View>
-            <View style={[styles.bubble, styles.bubbleAI, shadows.sm]}>
-              <MarkdownText style={styles.bubbleText}>{displayContent}</MarkdownText>
-            </View>
-          </View>
+          </FadeSlideIn>
         )}
         {showOfferButtons && offer && (
           <View style={styles.offerCard}>
@@ -610,7 +797,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
                     </Text>
                     <View style={styles.searchResultAction}>
                       <Text style={styles.searchResultUrl} numberOfLines={1}>
-                        {new URL(result.url).hostname}
+                        {safeHostname(result.url)}
                       </Text>
                       <View style={styles.searchResultBtns}>
                         <TouchableOpacity
@@ -655,7 +842,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
                 </Text>
                 {tr.importUrl ? (
                   <Text style={styles.recipeSource} numberOfLines={1}>
-                    Fuente: {new URL(tr.importUrl).hostname}
+                    Fuente: {safeHostname(tr.importUrl)}
                   </Text>
                 ) : null}
                 <TouchableOpacity
@@ -699,8 +886,8 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
           <Ionicons name={onClose ? 'close' : 'arrow-back'} size={18} color={colors.primaryDark} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.title}>Chef IA</Text>
-          <Text style={styles.headerAccent}>✦</Text>
+          <SoniaAvatar size={24} />
+          <Text style={[styles.title, { marginLeft: 8 }]}>SonIA</Text>
         </View>
         <View style={styles.headerActions}>
           <TouchableOpacity
@@ -720,7 +907,35 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
         </View>
       </View>
 
-      {aiMode === 'byok' && !apiKey ? (
+      {isManagedExpired ? (
+        <View style={styles.warning}>
+          <Ionicons name="time-outline" size={16} color={colors.error} style={{ marginRight: 6 }} />
+          <Text style={[styles.warningText, { flex: 1 }]}>
+            Tu prueba de 7 días finalizó.
+          </Text>
+          <TouchableOpacity
+            onPress={() => setUpgradeModalVisible(true)}
+            activeOpacity={0.75}
+            style={{ marginRight: 10 }}
+          >
+            <Text style={{ fontSize: fontSize.xs, fontWeight: '700', color: colors.primaryDark }}>
+              Plan Pro
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => {
+              setAiMode('byok');
+              setSearchMode('byok');
+              router.push('/(tabs)/settings' as never);
+            }}
+            activeOpacity={0.75}
+          >
+            <Text style={{ fontSize: fontSize.xs, fontWeight: '700', color: colors.text }}>
+              BYOK
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : aiMode === 'byok' && !apiKey ? (
         <View style={styles.warning}>
           <Ionicons name="alert-circle-outline" size={16} color={colors.accentDark} style={{ marginRight: 6 }} />
           <Text style={styles.warningText}>
@@ -730,7 +945,13 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
       ) : (
         <View style={styles.info}>
           <Text style={styles.infoText}>
-            {aiMode === 'free' ? 'Modo gratis' : `${provider.name} · ${modelName}`}
+            {aiMode === 'managed'
+              ? entitlement.status === 'pro_active'
+                ? 'Plan Pro'
+                : entitlement.status === 'trial_active'
+                  ? `Prueba activa · ${entitlement.daysRemaining}d restantes`
+                  : 'Modo gestionado'
+              : `${provider.name} · ${modelName}`}
             {!searchConfigured ? ' (sin búsqueda web)' : ''}
           </Text>
         </View>
@@ -742,8 +963,9 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
         renderItem={renderMessage}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.messagesList}
+        ListHeaderComponent={introTyping ? <TypingIndicatorBubble /> : undefined}
         ListFooterComponent={
-          messages.length <= 1 ? (
+          !introTyping && messages.length === 1 ? (
             <View style={styles.suggestionsContainer}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: spacing.xs }}>
                 <Ionicons name="bulb-outline" size={15} color={colors.primaryDark} />
@@ -762,7 +984,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
                 ))}
               </View>
             </View>
-          ) : null
+          ) : undefined
         }
         onContentSizeChange={() =>
           flatListRef.current?.scrollToEnd({ animated: true })
@@ -835,6 +1057,16 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
         onSave={handleSaveRecipe}
       />
 
+      <UpgradeModal
+        visible={upgradeModalVisible}
+        onClose={() => setUpgradeModalVisible(false)}
+        onSwitchToByok={() => {
+          setAiMode('byok');
+          setSearchMode('byok');
+          router.push('/(tabs)/settings' as never);
+        }}
+      />
+
       <Modal visible={historyVisible} transparent animationType="fade" onRequestClose={() => setHistoryVisible(false)}>
         <TouchableOpacity
           style={styles.modalOverlay}
@@ -890,7 +1122,7 @@ export function ChatbotView({ onClose, recipeContext }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,

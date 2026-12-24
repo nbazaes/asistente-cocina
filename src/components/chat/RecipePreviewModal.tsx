@@ -11,7 +11,17 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ImportedRecipeData } from '../../services/RecipeImportService';
-import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../theme';
+import { safeHostname } from '../../utils/url';
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+  spacing,
+  fontSize,
+  borderRadius,
+  shadows,
+  fonts,
+} from '../../theme';
 
 const DIFFICULTY_LABELS: Record<string, string> = {
   easy: 'Fácil',
@@ -29,6 +39,8 @@ interface Props {
 
 export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave }: Props) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   if (!recipe) return null;
 
@@ -59,14 +71,13 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
           <View style={styles.importBanner}>
             <Ionicons name="globe-outline" size={14} color={colors.primaryDark} style={{ marginRight: 5 }} />
             <Text style={styles.importBannerText}>
-              Importada desde {new URL(importUrl).hostname}
+              Importada desde {safeHostname(importUrl)}
             </Text>
           </View>
         ) : null}
 
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <Text style={styles.recipeName}>{recipe.name}</Text>
-          <Text style={styles.flourish}>✦ ✦ ✦</Text>
 
           {recipe.description ? (
             <Text style={styles.description}>{recipe.description}</Text>
@@ -101,7 +112,7 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
 
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionBullet}>◆</Text>
+              <Ionicons name="list-outline" size={16} color={colors.primaryDark} style={{ marginRight: 6 }} />
               <Text style={styles.sectionTitle}>Ingredientes</Text>
               <View style={styles.countBadge}>
                 <Text style={styles.countBadgeText}>{recipe.ingredients.length}</Text>
@@ -129,7 +140,7 @@ export function RecipePreviewModal({ visible, recipe, importUrl, onClose, onSave
 
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionBullet}>◆</Text>
+              <Ionicons name="flame-outline" size={16} color={colors.primaryDark} style={{ marginRight: 6 }} />
               <Text style={styles.sectionTitle}>Preparación</Text>
               <View style={styles.countBadge}>
                 <Text style={styles.countBadgeText}>{recipe.steps.length}</Text>
@@ -186,7 +197,7 @@ function groupIngredients(ingredients: ImportedRecipeData['ingredients']): Group
   return Array.from(map.entries()).map(([groupName, items]) => ({ groupName, items }));
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -333,7 +344,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   tag: {
-    backgroundColor: '#F3EFEA',
+    backgroundColor: colors.surfaceAlt,
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
     borderRadius: borderRadius.full,
