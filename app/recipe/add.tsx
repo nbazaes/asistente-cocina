@@ -19,7 +19,17 @@ import { showAlert } from '../../src/stores/useAlertStore';
 import type { Ingredient, Step } from '../../src/data/models';
 import type { ImportedRecipeData } from '../../src/services/RecipeImportService';
 import { generateId } from '../../src/data/repositories/local/helpers';
-import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
+import { safeHostname } from '../../src/utils/url';
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+  spacing,
+  fontSize,
+  borderRadius,
+  shadows,
+  fonts,
+} from '../../src/theme';
 
 type FormStep = 'info' | 'ingredients' | 'steps';
 
@@ -47,6 +57,8 @@ interface StepForm extends Omit<Step, 'id' | 'recipeId'> {
 export default function AddRecipeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id, importedRecipe, importUrl } = useLocalSearchParams<{
     id?: string;
     importedRecipe?: string;
@@ -281,7 +293,7 @@ export default function AddRecipeScreen() {
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>{isEditing ? 'Editar receta' : isImported ? 'Receta importada' : 'Nueva receta'}</Text>
-          <Text style={styles.headerAccent}>✦</Text>
+          <Ionicons name="create-outline" size={16} color={colors.primaryDark} style={{ marginLeft: 6 }} />
         </View>
         <View style={{ width: 85 }} />
       </View>
@@ -290,7 +302,7 @@ export default function AddRecipeScreen() {
         <View style={styles.importBanner}>
           <Ionicons name="globe-outline" size={14} color={colors.primaryDark} style={{ marginRight: 5 }} />
           <Text style={styles.importBannerText}>
-            Importada de {new URL(importUrl).hostname}
+            Importada de {safeHostname(importUrl)}
           </Text>
         </View>
       ) : null}
@@ -555,7 +567,7 @@ export default function AddRecipeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,

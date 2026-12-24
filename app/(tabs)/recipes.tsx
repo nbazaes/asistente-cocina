@@ -18,7 +18,19 @@ import { DirectImportModal } from '../../src/components/recipe/DirectImportModal
 import { matchingService, type MatchResult } from '../../src/services/MatchingService';
 import type { UserPantryItem, Recipe, Ingredient } from '../../src/data/models';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
+import { AppIcon } from '../../src/components/common/AppIcon';
+import { AnimatedProgressBar, PressableScale } from '../../src/components/motion';
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+  spacing,
+  fontSize,
+  borderRadius,
+  shadows,
+  fonts,
+  tabularNums,
+} from '../../src/theme';
 
 const TYPE_FILTERS: Array<{ key: string; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
   { key: 'all', label: 'Todos', icon: 'grid-outline' },
@@ -48,6 +60,8 @@ type SearchMode = typeof SEARCH_MODES[number]['key'];
 export default function RecipesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { recipeRepository, pantryRepository } = useRepositories();
   const { recipes, loading, loadRecipes } = useRecipeStore();
 
@@ -90,7 +104,7 @@ export default function RecipesScreen() {
   }, [pantry, pantryRepository]);
 
   const handleIngredientSearch = useCallback(async () => {
-    if (pantry.length === 0) return;
+    if (pantry.length === 0 || ingredientSearching) return;
     setIngredientSearching(true);
     const fullRecipes: { recipe: Recipe; ingredients: Ingredient[] }[] = [];
     for (const recipe of recipes) {
@@ -256,7 +270,7 @@ export default function RecipesScreen() {
           <View style={styles.pantrySelectionCard}>
             <View style={styles.pantryHeaderRow}>
               <View style={styles.sectionHeaderInner}>
-                <Text style={styles.sectionBullet}>◆</Text>
+                <AppIcon name="basket-outline" size="sm" color={colors.primaryDark} />
                 <Text style={styles.sectionLabel}>
                   {pantry.length > 0
                     ? `Ingredientes seleccionados (${pantry.length})`
@@ -264,7 +278,7 @@ export default function RecipesScreen() {
                 </Text>
               </View>
               {pantry.length > 0 && (
-                <TouchableOpacity onPress={clearPantry}>
+                <TouchableOpacity onPress={clearPantry} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                   <Text style={styles.clearLink}>Limpiar</Text>
                 </TouchableOpacity>
               )}
@@ -294,7 +308,7 @@ export default function RecipesScreen() {
           {/* Common Ingredients Grid */}
           <View style={styles.commonSection}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionBullet}>◆</Text>
+              <AppIcon name="leaf-outline" size="sm" color={colors.primaryDark} />
               <Text style={styles.sectionLabel}>Ingredientes comunes</Text>
             </View>
 
@@ -354,7 +368,7 @@ export default function RecipesScreen() {
         <View style={styles.resultsContainer}>
           <View style={styles.resultsHeader}>
             <View style={styles.sectionTitleRow}>
-              <Text style={styles.sectionBullet}>◆</Text>
+              <AppIcon name="sparkles-outline" size="sm" color={colors.primaryDark} />
               <Text style={styles.sectionTitle}>
                 {ingredientResults.length}{' '}
                 {ingredientResults.length === 1 ? 'coincidencia' : 'coincidencias'}
@@ -363,15 +377,19 @@ export default function RecipesScreen() {
             <TouchableOpacity
               onPress={() => setShowIngredientResults(false)}
               style={styles.changeSelectionBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Text style={styles.backLink}>← Ajustar despensa</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <AppIcon name="arrow-back" size="xs" color={colors.primaryDark} />
+                <Text style={styles.backLink}>Ajustar despensa</Text>
+              </View>
             </TouchableOpacity>
           </View>
 
           {ingredientResults.length === 0 ? (
             <View style={styles.center}>
               <View style={styles.emptyIconCircle}>
-                <Text style={styles.emptyIcon}>🔍</Text>
+                <AppIcon name="search-outline" size="xl" color={colors.primaryDark} />
               </View>
               <Text style={styles.emptyTitle}>Sin coincidencias exactas</Text>
               <Text style={styles.emptyText}>
@@ -394,25 +412,25 @@ export default function RecipesScreen() {
               renderItem={({ item }) => {
                 const isFullMatch = item.matchPercentage === 100;
                 return (
-                  <TouchableOpacity
+                  <PressableScale
                     style={styles.resultCard}
                     onPress={() => router.push(`/recipe/${item.recipe.id}`)}
-                    activeOpacity={0.88}
                   >
                     <View style={styles.resultTopRow}>
-                      <Text style={styles.resultName}>{item.recipe.name}</Text>
+                      <Text style={styles.resultName} numberOfLines={2}>{item.recipe.name}</Text>
                       <View
                         style={[
                           styles.matchPercentageBadge,
                           {
-                            backgroundColor: isFullMatch ? '#EBF3E6' : '#FDF3E0',
+                            backgroundColor: isFullMatch ? colors.successBg : colors.warningBg,
                           },
                         ]}
                       >
                         <Text
                           style={[
                             styles.matchPercentageText,
-                            { color: isFullMatch ? '#5D7C4A' : '#9B7428' },
+                            tabularNums,
+                            { color: isFullMatch ? colors.success : colors.warning },
                           ]}
                         >
                           {item.matchPercentage}%
@@ -420,23 +438,21 @@ export default function RecipesScreen() {
                       </View>
                     </View>
 
-                    {/* Match Bar */}
-                    <View style={styles.matchBar}>
-                      <View
-                        style={[
-                          styles.matchFill,
-                          {
-                            width: `${item.matchPercentage}%`,
-                            backgroundColor: isFullMatch ? colors.success : colors.secondary,
-                          },
-                        ]}
-                      />
-                    </View>
+                    {/* Animated Match Bar */}
+                    <AnimatedProgressBar
+                      progress={item.matchPercentage / 100}
+                      height={7}
+                      fillColor={isFullMatch ? colors.primary : colors.accent}
+                      style={{ marginBottom: spacing.sm }}
+                    />
 
                     {/* Matching Ingredients list */}
                     {item.matchingIngredients.length > 0 && (
                       <View style={styles.ingredientBreakdownRow}>
-                        <Text style={styles.tagLabel}>✓ Tienes: </Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                          <AppIcon name="checkmark-circle" size="xs" color={colors.success} />
+                          <Text style={styles.tagLabel}>Tienes: </Text>
+                        </View>
                         <View style={styles.tagsContainer}>
                           {item.matchingIngredients.map((ing, i) => (
                             <View key={i} style={styles.matchTagPill}>
@@ -450,7 +466,10 @@ export default function RecipesScreen() {
                     {/* Missing Ingredients list */}
                     {item.missingIngredients.length > 0 && (
                       <View style={styles.ingredientBreakdownRow}>
-                        <Text style={styles.missingTagLabel}>+ Te falta: </Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                          <AppIcon name="add-circle-outline" size="xs" color={colors.warning} />
+                          <Text style={styles.missingTagLabel}>Te falta: </Text>
+                        </View>
                         <View style={styles.tagsContainer}>
                           {item.missingIngredients.map((ing, i) => (
                             <View key={i} style={styles.missingTagPill}>
@@ -460,7 +479,7 @@ export default function RecipesScreen() {
                         </View>
                       </View>
                     )}
-                  </TouchableOpacity>
+                  </PressableScale>
                 );
               }}
             />
@@ -523,7 +542,7 @@ export default function RecipesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -846,7 +865,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSoft,
   },
   ingredientChipSelected: {
-    backgroundColor: '#EBF3E6',
+    backgroundColor: colors.surfaceMint,
     borderColor: colors.primary,
   },
   ingredientChipCheck: {
@@ -979,14 +998,14 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     fontFamily: fonts.body,
-    color: '#5D7C4A',
+    color: colors.success,
     marginBottom: 3,
   },
   missingTagLabel: {
     fontSize: 11,
     fontWeight: '700',
     fontFamily: fonts.body,
-    color: '#A8513E',
+    color: colors.error,
     marginTop: 4,
     marginBottom: 3,
   },
@@ -996,7 +1015,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   matchTagPill: {
-    backgroundColor: '#EBF3E6',
+    backgroundColor: colors.successBg,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: borderRadius.sm,
@@ -1004,11 +1023,11 @@ const styles = StyleSheet.create({
   matchTagText: {
     fontSize: 11,
     fontFamily: fonts.body,
-    color: '#5D7C4A',
+    color: colors.success,
     fontWeight: '600',
   },
   missingTagPill: {
-    backgroundColor: '#FCEBE6',
+    backgroundColor: colors.errorBg,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: borderRadius.sm,
@@ -1016,7 +1035,7 @@ const styles = StyleSheet.create({
   missingTagText: {
     fontSize: 11,
     fontFamily: fonts.body,
-    color: '#A8513E',
+    color: colors.error,
     fontWeight: '600',
   },
 

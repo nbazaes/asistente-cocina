@@ -16,7 +16,16 @@ import { useSignIn, useSignUp, useSSO, useAuth } from '@clerk/expo';
 import { useRepositories } from '../../data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../stores/useRecipeStore';
 import { CloudSyncService } from '../../services/sync/CloudSyncService';
-import { colors, spacing, fontSize, borderRadius, fonts, shadows } from '../../theme';
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+  spacing,
+  fontSize,
+  borderRadius,
+  fonts,
+  shadows,
+} from '../../theme';
 
 interface AuthModalProps {
   visible: boolean;
@@ -25,6 +34,8 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { recipeRepository } = useRepositories();
   const { syncWithCloud, loadRecipes } = useRecipeStore();
   const { getToken } = useAuth();
@@ -170,7 +181,9 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
           </View>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
             <View style={styles.header}>
-              <Text style={styles.flourish}>✦</Text>
+              <View style={{ width: 44, height: 44, borderRadius: borderRadius.md, backgroundColor: colors.surfaceMint, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm }}>
+                <Ionicons name="person-circle-outline" size={24} color={colors.primaryDark} />
+              </View>
               <Text style={styles.title}>
                 {mode === 'verify'
                   ? 'Verificar Correo'
@@ -345,7 +358,7 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
@@ -378,11 +391,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.md,
   },
-  flourish: {
-    fontSize: 16,
-    color: colors.primaryLight,
-    marginBottom: 2,
-  },
   title: {
     fontSize: fontSize.xxl,
     fontFamily: fonts.display,
@@ -399,7 +407,7 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   errorBox: {
-    backgroundColor: '#FCEBE6',
+    backgroundColor: colors.errorBg,
     padding: spacing.md,
     borderRadius: borderRadius.md,
     marginBottom: spacing.md,
@@ -407,7 +415,7 @@ const styles = StyleSheet.create({
     borderColor: colors.error,
   },
   errorText: {
-    color: '#A8513E',
+    color: colors.error,
     fontSize: fontSize.sm,
     fontFamily: fonts.body,
     fontWeight: '600',

@@ -1,7 +1,15 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, borderRadius, fonts, shadows, spacing } from '../../theme';
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+  borderRadius,
+  fonts,
+  shadows,
+  spacing,
+} from '../../theme';
 
 interface ServingSelectorProps {
   value: number;
@@ -18,6 +26,8 @@ export function ServingSelector({
   min = 1,
   max = 24,
 }: ServingSelectorProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const decrease = () => {
     if (value > min) onChange(value - 1);
   };
@@ -74,7 +84,7 @@ export function ServingSelector({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -127,7 +137,7 @@ const styles = StyleSheet.create({
   },
   ratioPill: {
     marginTop: 3,
-    backgroundColor: '#EBF3E6',
+    backgroundColor: colors.surfaceMint,
     paddingHorizontal: 8,
     paddingVertical: 1,
     borderRadius: borderRadius.full,
@@ -135,7 +145,7 @@ const styles = StyleSheet.create({
   ratioText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#5D7C4A',
+    color: colors.primaryDark,
     fontFamily: fonts.body,
   },
   baseLabel: {

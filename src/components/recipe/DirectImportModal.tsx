@@ -15,7 +15,16 @@ import { useRepositories } from '../../data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../stores/useRecipeStore';
 import { useAlertStore, showAlert } from '../../stores/useAlertStore';
 import { useUser, useAuth } from '@clerk/expo';
-import { colors, spacing, fontSize, borderRadius, fonts, shadows } from '../../theme';
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+  spacing,
+  fontSize,
+  borderRadius,
+  fonts,
+  shadows,
+} from '../../theme';
 
 interface DirectImportModalProps {
   visible: boolean;
@@ -24,6 +33,8 @@ interface DirectImportModalProps {
 }
 
 export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectImportModalProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { recipeRepository } = useRepositories();
   const { importRecipe } = useRecipeStore();
   const { user } = useUser();
@@ -93,7 +104,7 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
             <View style={styles.topHandle} />
           </View>
           <View style={styles.header}>
-            <Text style={styles.flourish}>✦</Text>
+            <Ionicons name="cloud-download-outline" size={20} color={colors.primaryDark} style={{ marginBottom: spacing.xs }} />
             <Text style={styles.title}>Importar Receta</Text>
             <Text style={styles.subtitle}>
               Introduce el código de 6 caracteres o el texto compartido
@@ -152,7 +163,7 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
@@ -202,7 +213,7 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   errorBox: {
-    backgroundColor: '#FCEBE6',
+    backgroundColor: colors.errorBg,
     padding: spacing.md,
     borderRadius: borderRadius.md,
     marginBottom: spacing.md,
@@ -210,7 +221,7 @@ const styles = StyleSheet.create({
     borderColor: colors.error,
   },
   errorText: {
-    color: '#A8513E',
+    color: colors.error,
     fontSize: fontSize.sm,
     fontFamily: fonts.body,
     fontWeight: '600',

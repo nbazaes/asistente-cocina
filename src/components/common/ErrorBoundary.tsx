@@ -7,9 +7,12 @@ import {
   ScrollView,
   SafeAreaView,
   Platform,
+  Appearance,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, fonts, fontSize, borderRadius, shadows, spacing } from '../../theme';
+import { darkColors, lightColors, fonts, fontSize, borderRadius, shadows, spacing } from '../../theme';
+
+const colors = lightColors;
 
 interface Props {
   children: ReactNode;
@@ -41,38 +44,45 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      const palette = Appearance.getColorScheme() === 'dark' ? darkColors : lightColors;
       return (
-        <SafeAreaView style={styles.container}>
-          <View style={styles.card}>
-            <View style={styles.iconCircle}>
-              <Ionicons name="alert-circle-outline" size={32} color={colors.error} />
+        <SafeAreaView style={[styles.container, { backgroundColor: palette.background }]}>
+          <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.borderSoft }]}>
+            <View style={[styles.iconCircle, { backgroundColor: palette.errorBg, borderColor: palette.error }]}>
+              <Ionicons name="alert-circle-outline" size={32} color={palette.error} />
             </View>
 
-            <Text style={styles.title}>Algo no salió bien</Text>
-            <Text style={styles.flourish}>✦ ✦ ✦</Text>
-            <Text style={styles.message}>
+            <Text style={[styles.title, { color: palette.text }]}>Algo no salió bien</Text>
+            <Text style={[styles.message, { color: palette.textSecondary }]}>
               Ocurrió un error inesperado al iniciar la vista. Puedes reintentar o reiniciar la aplicación.
             </Text>
 
             {this.state.error && (
-              <View style={styles.errorBox}>
+              <View style={[styles.errorBox, { backgroundColor: palette.surfaceAlt, borderColor: palette.borderSoft }]}>
                 <TouchableOpacity
                   style={styles.detailsToggle}
                   onPress={() => this.setState((s) => ({ showDetails: !s.showDetails }))}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.detailsToggleText}>
-                    {this.state.showDetails ? 'Ocultar detalles técnicos ▲' : 'Ver detalles técnicos ▼'}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={[styles.detailsToggleText, { color: palette.primaryDark }]}>
+                      {this.state.showDetails ? 'Ocultar detalles técnicos' : 'Ver detalles técnicos'}
+                    </Text>
+                    <Ionicons
+                      name={this.state.showDetails ? 'chevron-up' : 'chevron-down'}
+                      size={14}
+                      color={palette.primaryDark}
+                    />
+                  </View>
                 </TouchableOpacity>
 
                 {this.state.showDetails && (
                   <ScrollView style={styles.detailsScroll} nestedScrollEnabled>
-                    <Text style={styles.errorText}>
+                    <Text style={[styles.errorText, { color: palette.error }]}>
                       {this.state.error.name}: {this.state.error.message}
                     </Text>
                     {this.state.error.stack ? (
-                      <Text style={styles.stackText}>{this.state.error.stack}</Text>
+                      <Text style={[styles.stackText, { color: palette.textSecondary }]}>{this.state.error.stack}</Text>
                     ) : null}
                   </ScrollView>
                 )}
@@ -80,12 +90,12 @@ export class ErrorBoundary extends Component<Props, State> {
             )}
 
             <TouchableOpacity
-              style={styles.retryBtn}
+              style={[styles.retryBtn, { backgroundColor: palette.primary }]}
               onPress={this.handleReset}
               activeOpacity={0.85}
             >
-              <Ionicons name="refresh-outline" size={18} color={colors.white} style={{ marginRight: 6 }} />
-              <Text style={styles.retryBtnText}>Reintentar</Text>
+              <Ionicons name="refresh-outline" size={18} color={palette.white} style={{ marginRight: 6 }} />
+              <Text style={[styles.retryBtnText, { color: palette.white }]}>Reintentar</Text>
             </TouchableOpacity>
           </View>
         </SafeAreaView>

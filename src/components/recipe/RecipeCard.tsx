@@ -1,13 +1,25 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, Image } from 'react-native';
 import type { Recipe } from '../../data/models';
-import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../theme';
+import { AppIcon, getRecipeTypeIcon, getRecipeTypeColor } from '../common/AppIcon';
+import { PressableScale, AnimatedProgressBar } from '../motion';
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+  spacing,
+  fontSize,
+  borderRadius,
+  shadows,
+  fonts,
+  tabularNums,
+} from '../../theme';
 
 interface RecipeCardProps {
   recipe: Recipe;
   onPress: () => void;
   variant?: 'vertical' | 'horizontal';
+  matchPercent?: number;
 }
 
 const DIFFICULTY_LABELS: Record<string, string> = {
@@ -16,38 +28,31 @@ const DIFFICULTY_LABELS: Record<string, string> = {
   hard: 'Difícil',
 };
 
-const DIFFICULTY_COLORS: Record<string, { bg: string; text: string }> = {
-  easy: { bg: '#EBF3E6', text: '#5D7C4A' },
-  medium: { bg: '#FDF3E0', text: '#9B7428' },
-  hard: { bg: '#FCEBE6', text: '#A8513E' },
-};
+export function RecipeCard({
+  recipe,
+  onPress,
+  variant = 'vertical',
+  matchPercent,
+}: RecipeCardProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
-const TYPE_BG: Record<string, string> = {
-  dish: '#F6F0E6',
-  dessert: '#F4ECE6',
-  drink: '#EBF2EA',
-  bakery: '#F8F1DE',
-};
+  const DIFFICULTY_STYLES: Record<string, { bg: string; text: string }> = {
+    easy: { bg: colors.successBg, text: colors.success },
+    medium: { bg: colors.warningBg, text: colors.warning },
+    hard: { bg: colors.errorBg, text: colors.error },
+  };
 
-function RecipeTypeIcon({ type, size = 28 }: { type: string; size?: number }) {
-  switch (type) {
-    case 'dish':
-      return <MaterialCommunityIcons name="silverware-fork-knife" size={size} color={colors.secondary} />;
-    case 'dessert':
-      return <MaterialCommunityIcons name="cake-variant-outline" size={size} color={colors.lavender} />;
-    case 'drink':
-      return <Ionicons name="wine-outline" size={size} color={colors.primary} />;
-    case 'bakery':
-      return <MaterialCommunityIcons name="bread-slice-outline" size={size} color="#A87938" />;
-    default:
-      return <Ionicons name="restaurant-outline" size={size} color={colors.primary} />;
-  }
-}
+  const TYPE_ACCENT: Record<string, { bg: string; tab: string }> = {
+    dish: { bg: colors.surfaceMint, tab: colors.primary },
+    dessert: { bg: colors.surfaceRose, tab: colors.secondary },
+    drink: { bg: colors.surfaceLavender, tab: colors.primaryLight },
+    bakery: { bg: colors.surfaceButter, tab: colors.accent },
+  };
 
-export function RecipeCard({ recipe, onPress, variant = 'vertical' }: RecipeCardProps) {
   const isVertical = variant === 'vertical';
-  const bgColor = TYPE_BG[recipe.type] ?? colors.surfaceAlt;
-  const diffConfig = DIFFICULTY_COLORS[recipe.difficulty] ?? DIFFICULTY_COLORS.easy;
+  const accent = TYPE_ACCENT[recipe.type] ?? TYPE_ACCENT.dish;
+  const diffStyle = DIFFICULTY_STYLES[recipe.difficulty] ?? DIFFICULTY_STYLES.easy;
   const diffLabel = DIFFICULTY_LABELS[recipe.difficulty] ?? 'Fácil';
   const totalTime = recipe.prepTime + recipe.cookTime;
 
@@ -61,107 +66,138 @@ export function RecipeCard({ recipe, onPress, variant = 'vertical' }: RecipeCard
         firstTag = parsed[0];
       }
     } catch {
-      // ignore
+      // ignore invalid json
     }
   }
 
   return (
-    <TouchableOpacity
-      style={[isVertical ? styles.vertical : styles.horizontal, shadows.sm]}
+    <PressableScale
       onPress={onPress}
-      activeOpacity={0.88}
+      scaleTo={0.97}
+      style={[isVertical ? styles.vertical : styles.horizontal, shadows.sm]}
+      accessibilityRole="button"
+      accessibilityLabel={recipe.name}
     >
-      <View style={[isVertical ? styles.imageVertical : styles.imageHorizontal, { backgroundColor: bgColor }]}>
+      {/* Index-card top tab strip */}
+      <View style={[styles.indexStrip, { backgroundColor: accent.tab }]} />
+
+      <View
+        style={[
+          isVertical ? styles.imageVertical : styles.imageHorizontal,
+          { backgroundColor: accent.bg },
+        ]}
+      >
         {recipe.imageUri ? (
-          <Image source={{ uri: recipe.imageUri }} style={isVertical ? styles.imageVertical : styles.imageHorizontal} />
+          <Image
+            source={{ uri: recipe.imageUri }}
+            style={isVertical ? styles.imageVertical : styles.imageHorizontal}
+          />
         ) : (
-          <View style={styles.iconCircle}>
-            <RecipeTypeIcon type={recipe.type} size={isVertical ? 30 : 26} />
+          <View style={styles.iconBadge}>
+            <AppIcon
+              name={getRecipeTypeIcon(recipe.type)}
+              size={isVertical ? 'lg' : 'md'}
+              color={getRecipeTypeColor(recipe.type, colors)}
+            />
           </View>
         )}
-        <View style={[styles.diffBadge, { backgroundColor: diffConfig.bg }]}>
-          <Text style={[styles.diffText, { color: diffConfig.text }]}>{diffLabel}</Text>
+        <View style={[styles.diffBadge, { backgroundColor: diffStyle.bg }]}>
+          <Text style={[styles.diffText, { color: diffStyle.text }]}>{diffLabel}</Text>
         </View>
       </View>
+
       <View style={isVertical ? styles.infoVertical : styles.infoHorizontal}>
         <Text style={styles.name} numberOfLines={2}>
           {recipe.name}
         </Text>
+
         <View style={styles.metaRow}>
           <View style={styles.metaItem}>
-            <Ionicons name="time-outline" size={12} color={colors.textLight} />
-            <Text style={styles.metaText}>{totalTime} min</Text>
+            <AppIcon name="time-outline" size="xs" color={colors.textSecondary} />
+            <Text style={[styles.metaText, tabularNums]}>{totalTime} min</Text>
           </View>
-          <Text style={styles.metaDot}>•</Text>
+          <View style={styles.metaSeparator} />
           <View style={styles.metaItem}>
-            <Ionicons name="people-outline" size={12} color={colors.textLight} />
-            <Text style={styles.metaText}>{recipe.baseServings}</Text>
+            <AppIcon name="people-outline" size="xs" color={colors.textSecondary} />
+            <Text style={[styles.metaText, tabularNums]}>{recipe.baseServings}</Text>
           </View>
         </View>
+
+        {typeof matchPercent === 'number' ? (
+          <View style={styles.matchRow}>
+            <AnimatedProgressBar
+              progress={matchPercent / 100}
+              height={5}
+              style={{ flex: 1 }}
+              fillColor={matchPercent >= 80 ? colors.primary : colors.accent}
+            />
+            <Text style={[styles.matchLabel, tabularNums]}>{Math.round(matchPercent)}%</Text>
+          </View>
+        ) : null}
+
         {isVertical && recipe.description ? (
           <Text style={styles.description} numberOfLines={2}>
             {recipe.description}
           </Text>
         ) : null}
-        {isVertical && firstTag && (
+
+        {isVertical && firstTag ? (
           <View style={styles.tagPill}>
             <Text style={styles.tagPillText} numberOfLines={1}>
-              #{firstTag}
+              {firstTag}
             </Text>
           </View>
-        )}
+        ) : null}
       </View>
-    </TouchableOpacity>
+    </PressableScale>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   vertical: {
     backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.md,
     overflow: 'hidden',
-    width: 164,
+    width: 168,
     borderWidth: 1,
-    borderColor: colors.borderSoft,
+    borderColor: colors.border,
   },
   horizontal: {
     backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.md,
     overflow: 'hidden',
-    width: 168,
-    marginRight: spacing.sm,
+    width: 174,
+    marginRight: spacing.sm + 4,
     borderWidth: 1,
-    borderColor: colors.borderSoft,
+    borderColor: colors.border,
+  },
+  indexStrip: {
+    height: 3,
+    width: '100%',
   },
   imageVertical: {
     width: '100%',
-    height: 120,
+    height: 112,
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
   },
   imageHorizontal: {
     width: '100%',
-    height: 104,
+    height: 100,
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
   },
-  iconCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: 'rgba(255,255,255,0.7)',
+  iconBadge: {
+    width: 52,
+    height: 52,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.9)',
-  },
-  placeholderVertical: {
-    fontSize: 32,
-  },
-  placeholderHorizontal: {
-    fontSize: 28,
+    borderColor: colors.borderSoft,
   },
   diffBadge: {
     position: 'absolute',
@@ -169,68 +205,82 @@ const styles = StyleSheet.create({
     left: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: borderRadius.full,
+    borderRadius: borderRadius.xs,
   },
   diffText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     fontFamily: fonts.body,
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
   infoVertical: {
-    padding: spacing.sm + 2,
-    gap: 4,
+    padding: spacing.sm + 4,
+    gap: 5,
   },
   infoHorizontal: {
-    padding: spacing.sm + 2,
-    gap: 3,
+    padding: spacing.sm + 4,
+    gap: 4,
   },
   name: {
     fontSize: fontSize.sm + 1,
     fontWeight: '700',
     fontFamily: fonts.heading,
     color: colors.text,
-    lineHeight: 18,
-    minHeight: 36,
+    lineHeight: 20,
+    minHeight: 40,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
     marginTop: 2,
   },
   metaItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: 4,
   },
   metaText: {
-    fontSize: 11,
+    fontSize: fontSize.xs,
     color: colors.textSecondary,
     fontFamily: fonts.body,
     fontWeight: '500',
   },
-  metaDot: {
-    fontSize: 10,
-    color: colors.border,
+  metaSeparator: {
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: colors.border,
+  },
+  matchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+  },
+  matchLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    fontFamily: fonts.body,
   },
   description: {
-    fontSize: 11,
+    fontSize: fontSize.xs,
     fontFamily: fonts.body,
-    color: colors.textLight,
+    color: colors.textSecondary,
     marginTop: 2,
-    lineHeight: 15,
+    lineHeight: 16,
   },
   tagPill: {
     alignSelf: 'flex-start',
     backgroundColor: colors.surfaceAlt,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: borderRadius.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: borderRadius.xs,
     marginTop: 4,
   },
   tagPillText: {
-    fontSize: 10,
+    fontSize: 11,
     color: colors.primaryDark,
     fontFamily: fonts.body,
     fontWeight: '600',

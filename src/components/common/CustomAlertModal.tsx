@@ -10,7 +10,16 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAlertStore, type AlertButton } from '../../stores/useAlertStore';
-import { colors, fonts, fontSize, borderRadius, shadows, spacing } from '../../theme';
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+  fonts,
+  fontSize,
+  borderRadius,
+  shadows,
+  spacing,
+} from '../../theme';
 
 function getAlertIoniconsName(icon?: string): keyof typeof Ionicons.glyphMap {
   if (!icon) return 'information-circle-outline';
@@ -45,6 +54,8 @@ function getAlertIoniconsName(icon?: string): keyof typeof Ionicons.glyphMap {
 }
 
 export function CustomAlertModal() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const visible = useAlertStore((s) => s.visible);
   const config = useAlertStore((s) => s.config);
   const hideAlert = useAlertStore((s) => s.hideAlert);
@@ -98,7 +109,7 @@ export function CustomAlertModal() {
               <Text style={styles.title}>{title}</Text>
 
               {/* Decorative flourish */}
-              <Text style={styles.flourish}>✦</Text>
+              <Ionicons name="sparkles-outline" size={16} color={colors.primaryDark} />
 
               {/* Message */}
               {message ? <Text style={styles.message}>{message}</Text> : null}
@@ -150,7 +161,7 @@ export function CustomAlertModal() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(38, 30, 24, 0.45)',

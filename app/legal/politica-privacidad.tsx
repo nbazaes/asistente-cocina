@@ -1,10 +1,11 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, fontSize, fonts } from '../../src/theme';
+import { useThemedStyles, type ThemeColors, spacing, fontSize, fonts } from '../../src/theme';
 
 export default function PoliticaPrivacidadScreen() {
   const insets = useSafeAreaInsets();
+  const styles = useThemedStyles(createStyles);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -69,7 +70,7 @@ export default function PoliticaPrivacidadScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,

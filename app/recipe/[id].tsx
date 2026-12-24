@@ -20,7 +20,20 @@ import { ChatbotView, type RecipeContext } from '../../src/components/chat/Chatb
 import { DirectShareModal } from '../../src/components/recipe/DirectShareModal';
 import type { RecipeWithDetails, ScaledRecipe } from '../../src/data/models';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
+import { AppIcon } from '../../src/components/common/AppIcon';
+import { SoniaAvatar } from '../../src/components/common/SoniaAvatar';
+import { AnimatedProgressBar, FadeSlideIn, PressableScale } from '../../src/components/motion';
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+  spacing,
+  fontSize,
+  borderRadius,
+  shadows,
+  fonts,
+  tabularNums,
+} from '../../src/theme';
 
 const DIFFICULTY_LABELS: Record<string, string> = {
   easy: 'Fácil',
@@ -28,16 +41,17 @@ const DIFFICULTY_LABELS: Record<string, string> = {
   hard: 'Difícil',
 };
 
-const DIFFICULTY_COLORS: Record<string, { bg: string; text: string }> = {
-  easy: { bg: '#EBF3E6', text: '#5D7C4A' },
-  medium: { bg: '#FDF3E0', text: '#9B7428' },
-  hard: { bg: '#FCEBE6', text: '#A8513E' },
-};
-
 export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const DIFFICULTY_COLORS: Record<string, { bg: string; text: string }> = {
+    easy: { bg: colors.successBg, text: colors.success },
+    medium: { bg: colors.warningBg, text: colors.warning },
+    hard: { bg: colors.errorBg, text: colors.error },
+  };
   const { recipeRepository } = useRepositories();
   const { deleteRecipe } = useRecipeStore();
   const [recipe, setRecipe] = useState<RecipeWithDetails | null>(null);
@@ -143,7 +157,10 @@ export default function RecipeDetailScreen() {
       <View style={[styles.container, { paddingTop: insets.top, justifyContent: 'center', alignItems: 'center' }]}>
         <Text style={styles.notFound}>Receta no encontrada</Text>
         <TouchableOpacity onPress={() => router.back()} style={styles.backLinkBtn}>
-          <Text style={styles.backLink}>← Volver a recetas</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <AppIcon name="arrow-back" size="sm" color={colors.primaryDark} />
+            <Text style={styles.backLink}>Volver a recetas</Text>
+          </View>
         </TouchableOpacity>
       </View>
     );
@@ -152,6 +169,9 @@ export default function RecipeDetailScreen() {
   const totalTime = recipe.prepTime + recipe.cookTime;
   const diffConfig = DIFFICULTY_COLORS[recipe.difficulty] ?? DIFFICULTY_COLORS.easy;
   const hasProgress = checkedIngredients.size > 0 || completedSteps.size > 0;
+  const totalCheckable = scaled.scaledIngredients.length + scaledSteps.length;
+  const completedCount = checkedIngredients.size + completedSteps.size;
+  const cookingProgress = totalCheckable > 0 ? completedCount / totalCheckable : 0;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -195,35 +215,56 @@ export default function RecipeDetailScreen() {
         </View>
 
         {/* Recipe Title & Header */}
-        <Text style={styles.recipeName}>{recipe.name}</Text>
-        <Text style={styles.flourish}>✦</Text>
-        {recipe.description ? (
-          <Text style={styles.description}>{recipe.description}</Text>
-        ) : null}
+        <FadeSlideIn delay={0} offsetY={8}>
+          <Text style={styles.recipeName}>{recipe.name}</Text>
+          {recipe.description ? (
+            <Text style={styles.description}>{recipe.description}</Text>
+          ) : null}
+        </FadeSlideIn>
 
         {/* Meta summary card */}
-        <View style={styles.metaRow}>
-          <View style={styles.metaItem}>
-            <View style={[styles.diffBadge, { backgroundColor: diffConfig.bg }]}>
-              <Text style={[styles.diffText, { color: diffConfig.text }]}>
-                {DIFFICULTY_LABELS[recipe.difficulty]}
+        <FadeSlideIn delay={60} offsetY={10}>
+          <View style={styles.metaRow}>
+            <View style={styles.metaItem}>
+              <View style={[styles.diffBadge, { backgroundColor: diffConfig.bg }]}>
+                <Text style={[styles.diffText, { color: diffConfig.text }]}>
+                  {DIFFICULTY_LABELS[recipe.difficulty]}
+                </Text>
+              </View>
+              <Text style={styles.metaLabel}>Dificultad</Text>
+            </View>
+            <View style={styles.metaDivider} />
+            <View style={styles.metaItem}>
+              <Text style={[styles.metaValue, tabularNums]}>{totalTime} min</Text>
+              <Text style={[styles.metaLabel, tabularNums]}>
+                {recipe.prepTime} prep · {recipe.cookTime} cocc
               </Text>
             </View>
-            <Text style={styles.metaLabel}>Dificultad</Text>
+            <View style={styles.metaDivider} />
+            <View style={styles.metaItem}>
+              <Text style={[styles.metaValue, tabularNums]}>{recipe.baseServings}</Text>
+              <Text style={styles.metaLabel}>Porciones base</Text>
+            </View>
           </View>
-          <View style={styles.metaDivider} />
-          <View style={styles.metaItem}>
-            <Text style={styles.metaValue}>{totalTime} min</Text>
-            <Text style={styles.metaLabel}>
-              {recipe.prepTime} prep · {recipe.cookTime} cocc
-            </Text>
+        </FadeSlideIn>
+
+        {/* Live Cooking Progress Bar */}
+        {totalCheckable > 0 && (
+          <View style={{ marginBottom: spacing.md }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <AppIcon name="checkmark-done-outline" size="xs" color={colors.primaryDark} />
+                <Text style={[styles.metaLabel, { color: colors.textSecondary, fontWeight: '600' }]}>
+                  Progreso en cocina
+                </Text>
+              </View>
+              <Text style={[styles.metaLabel, tabularNums, { color: colors.primaryDark, fontWeight: '700' }]}>
+                {completedCount}/{totalCheckable} ({Math.round(cookingProgress * 100)}%)
+              </Text>
+            </View>
+            <AnimatedProgressBar progress={cookingProgress} height={7} />
           </View>
-          <View style={styles.metaDivider} />
-          <View style={styles.metaItem}>
-            <Text style={styles.metaValue}>{recipe.baseServings}</Text>
-            <Text style={styles.metaLabel}>Porciones base</Text>
-          </View>
-        </View>
+        )}
 
         {/* Serving Scaler */}
         <View style={styles.servingSection}>
@@ -242,7 +283,7 @@ export default function RecipeDetailScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleRow}>
-              <Text style={styles.sectionBullet}>◆</Text>
+              <AppIcon name="list-outline" size="sm" color={colors.primaryDark} />
               <Text style={styles.sectionTitle}>
                 Ingredientes
                 {servings !== recipe.baseServings ? ` (×${scaled.scaleFactor.toFixed(1)})` : ''}
@@ -297,7 +338,7 @@ export default function RecipeDetailScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleRow}>
-              <Text style={styles.sectionBullet}>◆</Text>
+              <AppIcon name="flame-outline" size="sm" color={colors.primaryDark} />
               <Text style={styles.sectionTitle}>Preparación</Text>
             </View>
             {hasProgress && (
@@ -345,15 +386,15 @@ export default function RecipeDetailScreen() {
         </View>
       </ScrollView>
 
-      {/* Floating AI Assistant FAB with Recipe Context */}
-      <TouchableOpacity
+      {/* Floating SonIA Avatar FAB with Recipe Context */}
+      <PressableScale
         style={[styles.chatFab, { bottom: Math.max(20, insets.bottom + 12) }]}
         onPress={() => setChatModalVisible(true)}
-        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Abrir SonIA con contexto de esta receta"
       >
-        <Ionicons name="sparkles" size={16} color={colors.white} style={{ marginRight: 6 }} />
-        <Text style={styles.chatFabLabel}>Chef IA</Text>
-      </TouchableOpacity>
+        <SoniaAvatar size={36} />
+      </PressableScale>
 
       <Modal
         visible={chatModalVisible}
@@ -388,7 +429,7 @@ function groupedIngredients(ingredients: ScaledRecipe['scaledIngredients']): Gro
   return Array.from(map.entries()).map(([name, items]) => ({ name, items }));
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -437,7 +478,7 @@ const styles = StyleSheet.create({
     ...shadows.sm,
   },
   deleteBtn: {
-    borderColor: '#F3D5D0',
+    borderColor: colors.error,
   },
   actionIconText: {
     fontSize: 16,
@@ -620,8 +661,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs + 2,
   },
   ingredientRowChecked: {
-    backgroundColor: '#F7FAF4',
-    borderColor: '#D4E2CC',
+    backgroundColor: colors.surfaceMint,
+    borderColor: colors.surfaceSageStrong,
   },
   checkbox: {
     width: 20,
@@ -682,8 +723,8 @@ const styles = StyleSheet.create({
     ...shadows.sm,
   },
   stepCardCompleted: {
-    backgroundColor: '#F9FAF7',
-    borderColor: '#DDE6D7',
+    backgroundColor: colors.surfaceMint,
+    borderColor: colors.surfaceSageStrong,
   },
   stepNumber: {
     width: 28,
@@ -737,24 +778,15 @@ const styles = StyleSheet.create({
   chatFab: {
     position: 'absolute',
     right: 16,
-    flexDirection: 'row',
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: '#F6F2E9',
+    borderWidth: 2,
+    borderColor: colors.primary,
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm + 4,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.primary,
+    justifyContent: 'center',
     ...shadows.lg,
     elevation: 8,
-  },
-  chatFabIcon: {
-    color: colors.white,
-    fontSize: 16,
-  },
-  chatFabLabel: {
-    color: colors.white,
-    fontSize: fontSize.sm,
-    fontWeight: '700',
-    fontFamily: fonts.body,
   },
 });

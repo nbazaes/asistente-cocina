@@ -13,7 +13,16 @@ import * as Clipboard from 'expo-clipboard';
 import type { RecipeWithDetails } from '../../data/models';
 import { useRecipeStore } from '../../stores/useRecipeStore';
 import { useUser, useAuth } from '@clerk/expo';
-import { colors, spacing, fontSize, borderRadius, fonts, shadows } from '../../theme';
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+  spacing,
+  fontSize,
+  borderRadius,
+  fonts,
+  shadows,
+} from '../../theme';
 
 interface DirectShareModalProps {
   visible: boolean;
@@ -22,6 +31,8 @@ interface DirectShareModalProps {
 }
 
 export function DirectShareModal({ visible, recipe, onClose }: DirectShareModalProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { shareRecipe } = useRecipeStore();
   const { user } = useUser();
   const { getToken } = useAuth();
@@ -69,7 +80,7 @@ export function DirectShareModal({ visible, recipe, onClose }: DirectShareModalP
             <View style={styles.topHandle} />
           </View>
           <View style={styles.header}>
-            <Text style={styles.flourish}>✦</Text>
+            <Ionicons name="share-social-outline" size={20} color={colors.primaryDark} style={{ marginBottom: spacing.xs }} />
             <Text style={styles.title}>Compartir Receta</Text>
             <Text style={styles.subtitle}>
               Envía "{recipe.name}" a tus contactos directamente
@@ -124,7 +135,7 @@ export function DirectShareModal({ visible, recipe, onClose }: DirectShareModalP
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.45)',

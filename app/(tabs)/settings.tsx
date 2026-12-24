@@ -6,47 +6,65 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Modal,
-  FlatList,
   Linking,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSettingsStore } from '../../src/stores/useSettingsStore';
-import { AI_PROVIDERS, getProvider } from '../../src/services/AIProviderConfig';
-import { FREE_SEARCH_WEEKLY_LIMIT } from '../../src/config/freeTier';
+import { useSettingsStore, type ThemePreference } from '../../src/stores/useSettingsStore';
+import { MANAGED_SEARCH_WEEKLY_LIMIT, TRIAL_DURATION_DAYS } from '../../src/config/managedTier';
+import { computeEntitlementStatus } from '../../src/services/billing/SubscriptionService';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, fontSize, borderRadius, shadows, fonts } from '../../src/theme';
+import { AppIcon, type AppIconName } from '../../src/components/common/AppIcon';
+import { SoniaAvatar } from '../../src/components/common/SoniaAvatar';
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+  spacing,
+  fontSize,
+  borderRadius,
+  shadows,
+  fonts,
+} from '../../src/theme';
 
 import { useUser, useAuth, useClerk } from '@clerk/expo';
 import { AuthModal } from '../../src/components/auth/AuthModal';
+import { ByokConfigForm } from '../../src/components/settings/ByokConfigForm';
+import { UpgradeModal } from '../../src/components/billing/UpgradeModal';
 import { useRepositories } from '../../src/data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../src/stores/useRecipeStore';
 import { showAlert } from '../../src/stores/useAlertStore';
 
-type Mode = 'free' | 'byok';
+type Mode = 'managed' | 'byok';
+
+const THEME_OPTIONS: Array<{ key: ThemePreference; label: string; icon: AppIconName }> = [
+  { key: 'system', label: 'Sistema', icon: 'phone-portrait-outline' },
+  { key: 'light', label: 'Claro', icon: 'sunny-outline' },
+  { key: 'dark', label: 'Oscuro', icon: 'moon-outline' },
+];
 
 function ModeToggle({
   mode,
   onChange,
-  freeLabel,
+  managedLabel,
   byokLabel,
 }: {
   mode: Mode;
   onChange: (mode: Mode) => void;
-  freeLabel: string;
+  managedLabel: string;
   byokLabel: string;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.modeRow}>
       <TouchableOpacity
-        style={[styles.modeBtn, mode === 'free' && styles.modeBtnActive]}
-        onPress={() => onChange('free')}
+        style={[styles.modeBtn, mode === 'managed' && styles.modeBtnActive]}
+        onPress={() => onChange('managed')}
         activeOpacity={0.7}
       >
-        <Text style={[styles.modeBtnText, mode === 'free' && styles.modeBtnTextActive]}>
-          {freeLabel}
+        <Text style={[styles.modeBtnText, mode === 'managed' && styles.modeBtnTextActive]}>
+          {managedLabel}
         </Text>
       </TouchableOpacity>
       <TouchableOpacity
@@ -65,6 +83,8 @@ function ModeToggle({
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { colors, themePreference, setThemePreference } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { recipeRepository } = useRepositories();
   const { isSyncing, lastSyncedAt, syncError, syncWithCloud } = useRecipeStore();
   const { isSignedIn, user } = useUser();
@@ -72,31 +92,22 @@ export default function SettingsScreen() {
   const { signOut } = useClerk();
 
   const [authModalVisible, setAuthModalVisible] = React.useState(false);
+  const [upgradeModalVisible, setUpgradeModalVisible] = React.useState(false);
   const {
-    apiKey,
-    providerId,
-    modelId,
     serperApiKey,
     aiMode,
     searchMode,
     freeSearchesUsed,
-    setApiKey,
-    clearApiKey,
-    setProviderId,
-    setModelId,
+    trialStartedAt,
+    trialExpiresAt,
+    proExpiresAt,
     setSerperApiKey,
     setAiMode,
     setSearchMode,
     resetFreeSearchIfNewWeek,
+    resetOnboarding,
   } = useSettingsStore();
-  const [keyInput, setKeyInput] = React.useState(apiKey);
   const [serperKeyInput, setSerperKeyInput] = React.useState(serperApiKey);
-  const [showProviderPicker, setShowProviderPicker] = React.useState(false);
-  const [showModelPicker, setShowModelPicker] = React.useState(false);
-
-  React.useEffect(() => {
-    setKeyInput(apiKey);
-  }, [apiKey]);
 
   React.useEffect(() => {
     setSerperKeyInput(serperApiKey);
@@ -106,11 +117,19 @@ export default function SettingsScreen() {
     resetFreeSearchIfNewWeek();
   }, [resetFreeSearchIfNewWeek]);
 
-  const freeSearchRemaining = Math.max(0, FREE_SEARCH_WEEKLY_LIMIT - freeSearchesUsed);
+  const freeSearchRemaining = Math.max(0, MANAGED_SEARCH_WEEKLY_LIMIT - freeSearchesUsed);
+  const entitlement = computeEntitlementStatus(trialStartedAt, trialExpiresAt, proExpiresAt);
 
-  const provider = getProvider(providerId);
-  const activeModelId = modelId || provider.defaultModel;
-  const currentModel = provider.models.find(m => m.id === activeModelId);
+  const planStatusTitle = (() => {
+    if (aiMode === 'byok') return 'Modo BYOK (Tus propias claves)';
+    if (entitlement.status === 'pro_active') return 'Plan Pro activo';
+    if (entitlement.status === 'trial_active') {
+      const unit = entitlement.daysRemaining === 1 ? 'día' : 'días';
+      return `Prueba gratuita · ${entitlement.daysRemaining} ${unit} restantes`;
+    }
+    if (entitlement.status === 'trial_expired') return 'Prueba de 7 días finalizada';
+    return `Prueba de ${TRIAL_DURATION_DAYS} días disponible`;
+  })();
 
   const handleManualSync = async () => {
     if (!isSignedIn || !user) return;
@@ -141,25 +160,9 @@ export default function SettingsScreen() {
     );
   };
 
-  const handleSave = () => {
-    setApiKey(keyInput.trim());
-    showAlert('Guardado', `API key configurada correctamente para ${provider.name}.`, undefined, 'sparkles');
-  };
-
-  const handleClear = () => {
-    clearApiKey();
-    setKeyInput('');
-    showAlert('Eliminado', 'API key eliminada correctamente.', undefined, 'trash-outline');
-  };
-
-  const handleSelectProvider = (id: string) => {
-    setProviderId(id);
-    setShowProviderPicker(false);
-  };
-
-  const handleSelectModel = (id: string) => {
-    setModelId(id);
-    setShowModelPicker(false);
+  const handleOpenOnboarding = () => {
+    resetOnboarding();
+    router.replace('/onboarding');
   };
 
   return (
@@ -167,10 +170,45 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={styles.title}>Ajustes</Text>
 
+        {/* Appearance / Theme Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <AppIcon name="contrast-outline" size="sm" color={colors.primaryDark} />
+            <Text style={styles.sectionTitle}>Apariencia</Text>
+          </View>
+          <Text style={styles.description}>
+            Elige el tema visual de la aplicación o sigue automáticamente la configuración de tu dispositivo.
+          </Text>
+          <View style={styles.modeRow}>
+            {THEME_OPTIONS.map((opt) => {
+              const active = themePreference === opt.key;
+              return (
+                <TouchableOpacity
+                  key={opt.key}
+                  style={[styles.modeBtn, active && styles.modeBtnActive]}
+                  onPress={() => setThemePreference(opt.key)}
+                  activeOpacity={0.75}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    <AppIcon
+                      name={opt.icon}
+                      size="xs"
+                      color={active ? colors.white : colors.textSecondary}
+                    />
+                    <Text style={[styles.modeBtnText, active && styles.modeBtnTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
         {/* Account & Cloud Sync Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionBullet}>◆</Text>
+            <AppIcon name="person-circle-outline" size="sm" color={colors.primaryDark} />
             <Text style={styles.sectionTitle}>Cuenta y Sincronización</Text>
           </View>
           <Text style={styles.description}>
@@ -188,10 +226,10 @@ export default function SettingsScreen() {
                   </Text>
                 </View>
                 <View style={styles.accountDetails}>
-                  <Text style={styles.accountName}>
+                  <Text style={styles.accountName} numberOfLines={1}>
                     {user.fullName || user.firstName || 'Chef'}
                   </Text>
-                  <Text style={styles.accountEmail}>
+                  <Text style={styles.accountEmail} numberOfLines={1}>
                     {user.primaryEmailAddress?.emailAddress || ''}
                   </Text>
                 </View>
@@ -255,183 +293,96 @@ export default function SettingsScreen() {
           )}
         </View>
 
+        {/* Plan & Subscription Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionBullet}>◆</Text>
-            <Text style={styles.sectionTitle}>Chef IA</Text>
+            <AppIcon name="sparkles-outline" size="sm" color={colors.primaryDark} />
+            <Text style={styles.sectionTitle}>Plan y Suscripción</Text>
+          </View>
+          <View style={styles.accountCard}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs }}>
+              <Text style={styles.accountName}>{planStatusTitle}</Text>
+              <Ionicons
+                name={entitlement.status === 'trial_expired' ? 'time-outline' : 'sparkles-outline'}
+                size={18}
+                color={entitlement.status === 'trial_expired' ? colors.error : colors.primaryDark}
+              />
+            </View>
+            <Text style={styles.description}>
+              {aiMode === 'byok'
+                ? 'Usas tus propias claves de IA sin suscripción. Puedes activar el modo preconfigurado cuando quieras.'
+                : entitlement.status === 'trial_expired'
+                  ? 'Activa el Plan Pro para seguir usando la IA y búsqueda preconfiguradas, o cambia al modo BYOK.'
+                  : 'IA, búsqueda web y sincronización preconfiguradas listas para usar.'}
+            </Text>
+            <View style={styles.accountActions}>
+              <TouchableOpacity
+                style={styles.syncBtn}
+                onPress={() => setUpgradeModalVisible(true)}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="sparkles-outline" size={15} color={colors.white} style={{ marginRight: 6 }} />
+                <Text style={styles.syncBtnText}>Ver Plan Pro</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.signOutBtn}
+                onPress={handleOpenOnboarding}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.signOutBtnText, { color: colors.primaryDark }]}>Asistente inicial</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <SoniaAvatar size={20} />
+            <Text style={styles.sectionTitle}>SonIA (IA)</Text>
           </View>
           <Text style={styles.description}>
-            Elige cómo quieres usar el asistente de cocina: en modo gratuito o con tu propia clave.
+            Elige cómo quieres usar a SonIA: en modo preconfigurado (Prueba / Pro) o con tu propia clave.
           </Text>
 
           <Text style={styles.label}>Modo</Text>
           <ModeToggle
             mode={aiMode}
             onChange={setAiMode}
-            freeLabel="Gratis"
+            managedLabel="Prueba / Pro"
             byokLabel="Mi clave (BYOK)"
           />
 
-          {aiMode === 'free' ? (
+          {aiMode === 'managed' ? (
             <>
               <Text style={styles.freeInfo}>
-                Usas el modo gratuito: no necesitas ninguna API key. El asistente funciona con un
-                servicio compartido y tiene límites de uso.
+                Usas el servicio gestionado: no necesitas configurar ninguna API key.
+                {entitlement.status === 'trial_active'
+                  ? ` Te quedan ${entitlement.daysRemaining} días de prueba gratuita.`
+                  : entitlement.status === 'trial_expired'
+                    ? ' Tu prueba de 7 días ha finalizado.'
+                    : ''}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: spacing.sm }}>
-                <Ionicons name="checkmark-circle" size={16} color={colors.primaryDark} />
-                <Text style={styles.statusOk}>Modo gratis activo</Text>
+                <Ionicons
+                  name={entitlement.status === 'trial_expired' ? 'alert-circle' : 'checkmark-circle'}
+                  size={16}
+                  color={entitlement.status === 'trial_expired' ? colors.error : colors.primaryDark}
+                />
+                <Text style={entitlement.status === 'trial_expired' ? styles.statusMissing : styles.statusOk}>
+                  {entitlement.status === 'trial_expired'
+                    ? 'Prueba finalizada — activa Plan Pro o cambia a BYOK'
+                    : 'Modo gestionado activo'}
+                </Text>
               </View>
             </>
           ) : (
-            <>
-              <Text style={styles.description}>
-                Configura tu API key de IA para usar el asistente de cocina.
-                Soporta OpenAI, OpenRouter, DeepSeek, Groq, Mistral, Gemini, Together y xAI.
-              </Text>
-
-              <Text style={styles.label}>Proveedor</Text>
-          <TouchableOpacity
-            style={styles.picker}
-            onPress={() => setShowProviderPicker(true)}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.pickerText}>{provider.name}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.textSecondary} />
-          </TouchableOpacity>
-
-          <Modal visible={showProviderPicker} transparent animationType="fade">
-            <TouchableOpacity
-              style={styles.modalOverlay}
-              activeOpacity={1}
-              onPress={() => setShowProviderPicker(false)}
-            >
-              <View style={styles.modalContent}>
-                <Text style={styles.modalTitle}>Seleccionar proveedor</Text>
-                <FlatList
-                  data={AI_PROVIDERS}
-                  keyExtractor={p => p.id}
-                  renderItem={({ item }) => (
-                    <TouchableOpacity
-                      style={[
-                        styles.modalItem,
-                        item.id === providerId && styles.modalItemSelected,
-                      ]}
-                      onPress={() => handleSelectProvider(item.id)}
-                    >
-                      <Text
-                        style={[
-                          styles.modalItemText,
-                          item.id === providerId && styles.modalItemTextSelected,
-                        ]}
-                      >
-                        {item.name}
-                      </Text>
-                      {item.id === providerId ? (
-                        <Text style={styles.modalItemCheck}>✓</Text>
-                      ) : null}
-                    </TouchableOpacity>
-                  )}
-                />
-              </View>
-            </TouchableOpacity>
-          </Modal>
-
-          <Text style={styles.label}>Modelo</Text>
-          <TouchableOpacity
-            style={styles.picker}
-            onPress={() => setShowModelPicker(true)}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.pickerText}>
-              {currentModel?.name ?? activeModelId}
-            </Text>
-            <Text style={styles.pickerArrow}>▼</Text>
-          </TouchableOpacity>
-
-          <Modal visible={showModelPicker} transparent animationType="fade">
-            <TouchableOpacity
-              style={styles.modalOverlay}
-              activeOpacity={1}
-              onPress={() => setShowModelPicker(false)}
-            >
-              <View style={styles.modalContent}>
-                <Text style={styles.modalTitle}>Seleccionar modelo</Text>
-                <FlatList
-                  data={provider.models}
-                  keyExtractor={m => m.id}
-                  renderItem={({ item }) => (
-                    <TouchableOpacity
-                      style={[
-                        styles.modalItem,
-                        item.id === activeModelId && styles.modalItemSelected,
-                      ]}
-                      onPress={() => handleSelectModel(item.id)}
-                    >
-                      <Text
-                        style={[
-                          styles.modalItemText,
-                          item.id === activeModelId && styles.modalItemTextSelected,
-                        ]}
-                      >
-                        {item.name}
-                      </Text>
-                      {item.id === activeModelId ? (
-                        <Text style={styles.modalItemCheck}>✓</Text>
-                      ) : null}
-                    </TouchableOpacity>
-                  )}
-                />
-              </View>
-            </TouchableOpacity>
-          </Modal>
-
-          <Text style={styles.label}>API Key</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="sk-... / gsk_... / xai-..."
-            placeholderTextColor={colors.textLight}
-            value={keyInput}
-            onChangeText={setKeyInput}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-          <Text style={styles.linkHint}>
-            Puedes obtener una en{' '}
-            <Text style={styles.link}>{provider.websiteURL}</Text>
-          </Text>
-
-          <View style={styles.btnRow}>
-            <TouchableOpacity
-              style={styles.saveBtn}
-              onPress={handleSave}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.saveBtnText}>Guardar</Text>
-            </TouchableOpacity>
-            {apiKey ? (
-              <TouchableOpacity
-                style={styles.clearBtn}
-                onPress={handleClear}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.clearBtnText}>Eliminar</Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
-          {apiKey ? (
-            <Text style={styles.statusOk}>✓ API key configurada</Text>
-          ) : (
-            <Text style={styles.statusMissing}>Sin API key configurada</Text>
-          )}
-            </>
+            <ByokConfigForm />
           )}
         </View>
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionBullet}>◆</Text>
+            <AppIcon name="search-outline" size="sm" color={colors.primaryDark} />
             <Text style={styles.sectionTitle}>Búsqueda Web</Text>
           </View>
           <Text style={styles.description}>
@@ -442,17 +393,20 @@ export default function SettingsScreen() {
           <ModeToggle
             mode={searchMode}
             onChange={setSearchMode}
-            freeLabel="Gratis"
+            managedLabel="Prueba / Pro"
             byokLabel="Mi clave (Serper)"
           />
 
-          {searchMode === 'free' ? (
+          {searchMode === 'managed' ? (
             <>
               <Text style={styles.freeInfo}>
-                Usas la búsqueda gratuita: {freeSearchRemaining} de {FREE_SEARCH_WEEKLY_LIMIT} búsquedas
+                Usas la búsqueda incluida: {freeSearchRemaining} de {MANAGED_SEARCH_WEEKLY_LIMIT} búsquedas
                 restantes esta semana.
               </Text>
-              <Text style={styles.statusOk}>✓ Búsqueda gratuita activa</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm }}>
+                <AppIcon name="checkmark-circle" size="sm" color={colors.primaryDark} />
+                <Text style={styles.statusOk}>Búsqueda gestionada activa</Text>
+              </View>
             </>
           ) : (
             <>
@@ -503,7 +457,10 @@ export default function SettingsScreen() {
                 ) : null}
               </View>
               {serperApiKey ? (
-                <Text style={styles.statusOk}>✓ Serper API key configurada</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm }}>
+                  <AppIcon name="checkmark-circle" size="sm" color={colors.primaryDark} />
+                  <Text style={styles.statusOk}>Serper API key configurada</Text>
+                </View>
               ) : (
                 <Text style={styles.statusMissing}>Sin Serper API key. El chat no podrá buscar recetas online.</Text>
               )}
@@ -513,14 +470,13 @@ export default function SettingsScreen() {
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionBullet}>◆</Text>
+            <AppIcon name="information-circle-outline" size="sm" color={colors.primaryDark} />
             <Text style={styles.sectionTitle}>Acerca de</Text>
           </View>
           <Text style={styles.description}>
-            Asistente de Cocina es una app libre y gratuita para gestionar
+            SonIA es tu asistente de cocina libre y gratuito para gestionar
             recetas, escalar porciones y recibir sugerencias según los
-            ingredientes que tienes en casa. Incluye un asistente con
-            inteligencia artificial. Código abierto bajo licencia MIT.
+            ingredientes que tienes en casa. Código abierto bajo licencia MIT.
           </Text>
           <Text style={styles.version}>
             Versión {Constants.expoConfig?.version ?? '1.0.0'}
@@ -532,7 +488,7 @@ export default function SettingsScreen() {
               activeOpacity={0.7}
             >
               <Text style={styles.aboutLinkText}>Política de Privacidad</Text>
-              <Text style={styles.aboutLinkArrow}>→</Text>
+              <AppIcon name="chevron-forward" size="sm" color={colors.textSecondary} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.aboutLink}
@@ -542,7 +498,7 @@ export default function SettingsScreen() {
               activeOpacity={0.7}
             >
               <Text style={styles.aboutLinkText}>GitHub</Text>
-              <Text style={styles.aboutLinkArrow}>→</Text>
+              <AppIcon name="chevron-forward" size="sm" color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
         </View>
@@ -552,11 +508,20 @@ export default function SettingsScreen() {
         visible={authModalVisible}
         onClose={() => setAuthModalVisible(false)}
       />
+
+      <UpgradeModal
+        visible={upgradeModalVisible}
+        onClose={() => setUpgradeModalVisible(false)}
+        onSwitchToByok={() => {
+          setAiMode('byok');
+          setSearchMode('byok');
+        }}
+      />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   accountCard: {
     backgroundColor: colors.surfaceAlt,
     borderRadius: borderRadius.md,
@@ -588,17 +553,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   authProviderBadge: {
-    backgroundColor: '#EBF3E6',
+    backgroundColor: colors.surfaceMint,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: borderRadius.full,
     borderWidth: 1,
-    borderColor: '#D4E2CC',
+    borderColor: colors.surfaceSageStrong,
   },
   authProviderText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#5D7C4A',
+    color: colors.primaryDark,
     fontFamily: fonts.body,
   },
   accountName: {
