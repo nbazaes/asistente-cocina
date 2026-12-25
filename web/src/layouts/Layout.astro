@@ -1,0 +1,135 @@
+---
+import '../styles/tokens.css';
+import '../styles/base.css';
+
+interface Props {
+  title: string;
+  description: string;
+  currentPath: '/' | '/privacidad/' | '/terminos/';
+  skipLabel?: string;
+  isHome?: boolean;
+}
+
+const {
+  title,
+  description,
+  currentPath,
+  skipLabel = 'Saltar al contenido',
+  isHome = false,
+} = Astro.props;
+
+const anchorPrefix = isHome ? '' : '/';
+---
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  {isHome && (
+    <>
+      <meta property="og:title" content={title} />
+      <meta property="og:description" content={description} />
+      <meta property="og:type" content="website" />
+      <meta property="og:url" content="https://sonia.bazaes.cl/" />
+    </>
+  )}
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+    rel="stylesheet"
+  />
+  <script is:inline>
+    document.documentElement.classList.add('js');
+    try {
+      var t = localStorage.getItem('sonia-web-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#contenido">{skipLabel}</a>
+
+  <header class="site-nav-slab">
+    <div class="container site-nav-inner">
+      <a class="brand-link" href="/" aria-label="Inicio de SonIA">
+        <img class="brand-mark" src="/brand/sonia-logo.svg" alt="" width="40" height="40" />
+        <span class="brand-wordmark">SonIA</span>
+      </a>
+
+      <div class="nav-controls">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Cambiar apariencia"></button>
+        <button
+          type="button"
+          class="nav-menu-btn"
+          data-nav-toggle
+          aria-expanded="false"
+          aria-controls="site-nav-menu"
+          aria-label="Abrir menú de navegación"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
+
+      <nav id="site-nav-menu" class="site-nav" aria-label="Navegación principal">
+        <a href={`${anchorPrefix}#que-es-sonia`}>¿Qué es SonIA?</a>
+        <a href={`${anchorPrefix}#recetario`}>Proporciones</a>
+        <a href={`${anchorPrefix}#funciones`}>Funciones</a>
+        <a href={`${anchorPrefix}#modalidades`}>Planes</a>
+        <a href="/privacidad/" aria-current={currentPath === '/privacidad/' ? 'page' : undefined}>Privacidad</a>
+        <a href="/terminos/" aria-current={currentPath === '/terminos/' ? 'page' : undefined}>Términos</a>
+      </nav>
+    </div>
+  </header>
+
+  <slot />
+
+  <footer class="site-footer">
+    <div class="container">
+      {isHome && (
+        <div class="footer-letter">
+          <p class="footer-signoff">Hecha para cocinar sin depender de internet.</p>
+          <div class="footer-actions">
+            <a
+              class="btn btn--secondary"
+              href="https://github.com/nbazaes/asistente-cocina/releases/latest"
+              data-apk-download
+              rel="noopener noreferrer"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17.6 9.48 19.44 6.3a.63.63 0 0 0-.23-.86.63.63 0 0 0-.86.23l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67a.63.63 0 0 0-.86-.23.63.63 0 0 0-.23.86l1.84 3.18A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 7 15.25Zm10 0a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 17 15.25Z" />
+              </svg>
+              Descargar para Android
+            </a>
+            <a class="btn btn--quiet" href="/privacidad/">Política de Privacidad</a>
+          </div>
+        </div>
+      )}
+
+      <div class="footer-meta">
+        <span>© 2026 SonIA, Nicolás Bazaes</span>
+        <div class="footer-links">
+          {!isHome && <a href="/">Inicio</a>}
+          {currentPath !== '/privacidad/' && <a href="/privacidad/">Privacidad</a>}
+          {currentPath !== '/terminos/' && <a href="/terminos/">Términos</a>}
+          <a href="https://github.com/nbazaes/asistente-cocina" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="mailto:contacto@bazaes.cl">contacto@bazaes.cl</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    import { initThemeToggle } from '../components/themeToggle';
+    import { initNavScroll } from '../components/navScroll';
+
+    initThemeToggle();
+    initNavScroll();
+  </script>
+</body>
+</html>

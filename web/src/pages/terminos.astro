@@ -1,0 +1,107 @@
+---
+import Layout from '../layouts/Layout.astro';
+import '../styles/legal.css';
+---
+<Layout
+  title="Condiciones del Servicio, SonIA"
+  description="Condiciones del Servicio de la aplicación móvil SonIA: modalidades BYOK, prueba de 7 días, Plan Pro, aviso culinario y licencia MIT."
+  currentPath="/terminos/"
+  skipLabel="Saltar al documento"
+>
+  <main id="contenido" class="legal-main">
+    <div class="container legal-grid">
+      <aside class="legal-toc" aria-label="Índice del documento">
+        <p class="legal-toc-title">En este documento</p>
+        <ol>
+          <li><a href="#descripcion">1. Descripción del servicio</a></li>
+          <li><a href="#modalidades-uso">2. Modalidades de uso</a></li>
+          <li><a href="#uso-aceptable">3. Uso aceptable</a></li>
+          <li><a href="#aviso-culinario">4. Aviso culinario y alergias</a></li>
+          <li><a href="#licencia">5. Licencia y disponibilidad</a></li>
+          <li><a href="#contacto">6. Contacto</a></li>
+        </ol>
+      </aside>
+
+      <article class="legal-doc">
+        <header class="legal-header">
+          <h1>Condiciones del Servicio</h1>
+          <p class="legal-meta">Última actualización: 24 de diciembre de 2026</p>
+        </header>
+
+        <p>
+          Al descargar o utilizar la aplicación <strong>SonIA</strong> aceptas las presentes Condiciones del Servicio.
+        </p>
+
+        <section id="descripcion">
+          <h2>1. Descripción del servicio</h2>
+          <p>
+            SonIA ofrece herramientas para organizar recetas, gestionar ingredientes de despensa, escalar porciones
+            y recibir asistencia culinaria mediante inteligencia artificial.
+          </p>
+        </section>
+
+        <section id="modalidades-uso">
+          <h2>2. Modalidades de uso</h2>
+          <ul>
+            <li>
+              <strong>Modo BYOK (gratuito desde la app):</strong> puedes utilizar tus propias claves de API de proveedores
+              compatibles. Los costos, límites y términos de dichos proveedores son responsabilidad del usuario.
+            </li>
+            <li>
+              <strong>Prueba gratuita de 7 días:</strong> requiere cuenta verificada e incluye acceso preconfigurado a SonIA
+              y búsqueda web con cuotas de uso razonable (hasta 25 mensajes diarios y 10 búsquedas web semanales).
+              Una prueba por cuenta.
+            </li>
+            <li>
+              <strong>Plan Pro:</strong> acceso gestionado sin cuotas diarias ni semanales, sujeto a medidas razonables
+              anti-abuso para proteger la estabilidad del servicio.
+            </li>
+          </ul>
+        </section>
+
+        <section id="uso-aceptable">
+          <h2>3. Uso aceptable</h2>
+          <p>
+            No está permitido intentar eludir las cuotas o controles de autenticación, automatizar peticiones masivas
+            contra el proxy gestionado, ni utilizar el servicio para fines ajenos a la aplicación o contrarios a la ley.
+            Podemos suspender cuentas que realicen abuso técnico del servicio.
+          </p>
+        </section>
+
+        <section id="aviso-culinario">
+          <h2>4. Aviso culinario y alergias</h2>
+          <div class="legal-summary">
+            <p>
+              Las recetas, sustituciones y sugerencias generadas por SonIA provienen de un modelo de lenguaje de
+              inteligencia artificial, por lo que pueden sufrir alucinaciones, contener errores o equivocarse en
+              cantidades, ingredientes o preparaciones. Son únicamente orientativas: debes verificar siempre los
+              ingredientes, proporciones, tiempos y temperaturas de cocción, así como posibles alérgenos o
+              intolerancias antes de preparar o consumir cualquier alimento.
+            </p>
+          </div>
+        </section>
+
+        <section id="licencia">
+          <h2>5. Licencia y disponibilidad</h2>
+          <p>
+            La aplicación se ofrece «tal cual» bajo licencia de código abierto MIT en su código cliente.
+            Los servicios en la nube pueden sufrir mantenimientos o cambios razonables para mejorar su seguridad y funcionamiento.
+          </p>
+        </section>
+
+        <section id="contacto">
+          <h2>6. Contacto</h2>
+          <p>
+            Para consultas o soporte sobre estas condiciones, escribe a
+            <a href="mailto:contacto@bazaes.cl">contacto@bazaes.cl</a>.
+          </p>
+        </section>
+
+        <nav class="legal-crosslink" aria-label="Documentos relacionados">
+          <a href="/">Volver al recetario principal</a>
+          <a href="/privacidad/">Leer Política de Privacidad</a>
+        </nav>
+      </article>
+    </div>
+  </main>
+</Layout>

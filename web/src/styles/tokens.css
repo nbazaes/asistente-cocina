@@ -1,0 +1,106 @@
+:root {
+  color-scheme: dark;
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem);
+  --text-display: clamp(2.75rem, 4.6vw + 0.9rem, 5rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.25rem);
+  --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.55rem);
+  --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.325rem);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+
+  --container: 1440px;
+  --gutter: 64px;
+  --gap-columns: 32px;
+  --section-gap-s: 120px;
+  --section-gap: 144px;
+  --section-gap-l: 176px;
+
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+
+  /* Spore cellar material mapped to SonIA brand dark palette (DESIGN.md) */
+  --color-paper: oklch(20.2% 0.012 145);      /* #131814 */
+  --color-paper-2: oklch(24.8% 0.014 145);    /* #1C231E */
+  --color-paper-3: oklch(29.2% 0.016 145);    /* #252E27 */
+  --color-ink: oklch(95.6% 0.014 85);         /* #F6F2E9 cream parchment */
+  --color-ink-2: oklch(83.6% 0.014 145);      /* #C4CEC6 */
+  --color-muted: oklch(72.4% 0.014 145);      /* #9EA9A0 */
+  --color-rule: oklch(34.5% 0.016 145);       /* #323D34 */
+  --color-accent: oklch(64.8% 0.068 145);     /* #6E9A74 sage */
+  --color-accent-2: oklch(84.2% 0.036 145);   /* #B8D4BB high-contrast sage */
+  --color-accent-ink: oklch(18.5% 0.012 145); /* deep forest ink on sage pill */
+  --color-walnut: oklch(76.5% 0.068 72);      /* #C9A97E warm walnut */
+  --color-focus: oklch(84.2% 0.036 145);
+  --color-error: oklch(72% 0.14 27);
+  --color-success: oklch(76% 0.11 145);
+
+  /* Brand avatar SVG tokens */
+  --mark-canvas: oklch(95.6% 0.014 85);
+  --mark-paper: oklch(99.1% 0.008 85);
+  --mark-sage: oklch(49.5% 0.056 145);
+  --mark-sage-dark: oklch(36.2% 0.048 145);
+  --mark-walnut: oklch(54.8% 0.064 68);
+
+  --font-display: "Young Serif", Georgia, serif;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --radius-card: 14px;
+  --radius-device: 34px;
+  --radius-screen: 26px;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+  --shadow-card: 0 16px 40px oklch(8% 0.01 145 / 0.42);
+  --tracking-display: -0.012em;
+  --grain: 0.12;
+  --display-weight: 400;
+}
+
+/* Optional Spore lab dial mapped to SonIA brand light palette (DESIGN.md) */
+[data-theme="light"] {
+  color-scheme: light;
+  --color-paper: oklch(95.6% 0.014 85);       /* #F6F2E9 */
+  --color-paper-2: oklch(99.1% 0.008 85);     /* #FFFDF8 */
+  --color-paper-3: oklch(92.8% 0.018 85);     /* #EFE9DC */
+  --color-ink: oklch(24.5% 0.015 145);        /* #1E2620 */
+  --color-ink-2: oklch(39.5% 0.018 145);      /* #455248 */
+  --color-muted: oklch(47.2% 0.018 145);      /* #57645A */
+  --color-rule: oklch(86.2% 0.022 85);        /* #DCD4C2 */
+  --color-accent: oklch(49.5% 0.056 145);     /* #4A6B4E */
+  --color-accent-2: oklch(36.2% 0.048 145);   /* #2E4A32 */
+  --color-accent-ink: oklch(98.8% 0.008 85);  /* #FFFDF8 */
+  --color-walnut: oklch(49.5% 0.062 68);      /* #7B5E39 */
+  --color-focus: oklch(36.2% 0.048 145);
+  --shadow-card: 0 16px 36px oklch(24% 0.015 145 / 0.14);
+  --grain: 0.05;
+}

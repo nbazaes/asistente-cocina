@@ -1,0 +1,114 @@
+---
+import Layout from '../layouts/Layout.astro';
+import '../styles/legal.css';
+---
+<Layout
+  title="Política de Privacidad, SonIA"
+  description="Política de Privacidad de la aplicación móvil SonIA: modo local SQLite, autenticación Clerk y Google OAuth, IA y eliminación de datos."
+  currentPath="/privacidad/"
+  skipLabel="Saltar al documento"
+>
+  <main id="contenido" class="legal-main">
+    <div class="container legal-grid">
+      <aside class="legal-toc" aria-label="Índice del documento">
+        <p class="legal-toc-title">En este documento</p>
+        <ol>
+          <li><a href="#modo-local">1. Modo local / invitado</a></li>
+          <li><a href="#cuenta-auth">2. Cuenta y autenticación</a></li>
+          <li><a href="#ia-busqueda">3. Uso de IA y búsqueda web</a></li>
+          <li><a href="#prueba-cuotas">4. Datos de prueba y cuotas</a></li>
+          <li><a href="#no-hacemos">5. Lo que no hacemos</a></li>
+          <li><a href="#eliminacion">6. Eliminación de datos y contacto</a></li>
+        </ol>
+      </aside>
+
+      <article class="legal-doc">
+        <header class="legal-header">
+          <h1>Política de Privacidad</h1>
+          <p class="legal-meta">Última actualización: 24 de diciembre de 2026</p>
+        </header>
+
+        <p>
+          En <strong>SonIA</strong> (desarrollada por Nicolás Bazaes, contacto en
+          <a href="mailto:contacto@bazaes.cl">contacto@bazaes.cl</a>) respetamos tu privacidad.
+          Esta política explica qué datos se procesan según la modalidad que elijas dentro de la aplicación.
+        </p>
+
+        <div class="legal-summary">
+          <p>
+            Resumen directo: puedes usar SonIA sin crear cuenta y con todos tus datos en SQLite local.
+            No mostramos publicidad, no usamos rastreadores de terceros ni vendemos tus datos personales.
+          </p>
+        </div>
+
+        <section id="modo-local">
+          <h2>1. Modo local / invitado (sin cuenta)</h2>
+          <p>
+            Puedes usar el recetario, la despensa, el escalado de porciones y el modo BYOK sin crear cuenta.
+            En este modo tus recetas, ingredientes e historial de chat se guardan exclusivamente en una base de datos
+            local (SQLite) en tu dispositivo.
+          </p>
+        </section>
+
+        <section id="cuenta-auth">
+          <h2>2. Cuenta y autenticación (Clerk / Google OAuth)</h2>
+          <p>
+            Si eliges iniciar sesión (por correo electrónico o mediante Google OAuth a través de <strong>Clerk</strong>),
+            recibimos únicamente tu identificador de usuario, correo electrónico y nombre de perfil.
+          </p>
+          <p>
+            No solicitamos acceso a tus archivos, contactos ni calendario de Google. Estos datos se utilizan exclusivamente
+            para autenticar tu sesión, gestionar tu prueba gratuita de 7 días o Plan Pro y sincronizar tus recetas entre dispositivos.
+          </p>
+        </section>
+
+        <section id="ia-busqueda">
+          <h2>3. Uso de IA y búsqueda web</h2>
+          <ul>
+            <li>
+              <strong>Modo gestionado (Prueba de 7 días / Plan Pro):</strong> tus consultas culinarias y las fotografías
+              de recetas que adjuntes voluntariamente se envían de forma cifrada (HTTPS) a través de nuestro proxy
+              (Cloudflare Workers) hacia proveedores de IA (OpenRouter) y búsqueda de recetas (Serper.dev) solo para
+              generar la respuesta solicitada. No vendemos ni usamos tus consultas para publicidad.
+            </li>
+            <li>
+              <strong>Modo BYOK (tus propias claves):</strong> las API keys que ingreses se guardan cifradas únicamente
+              en el almacenamiento seguro de tu dispositivo (<code>expo-secure-store</code>) y se envían directamente
+              al proveedor que configures.
+            </li>
+          </ul>
+        </section>
+
+        <section id="prueba-cuotas">
+          <h2>4. Datos de prueba y cuotas</h2>
+          <p>
+            Para administrar el periodo de prueba de 7 días y evitar abusos del servicio, almacenamos en nuestra base de datos
+            (Cloudflare D1/KV) tu identificador de usuario, las fechas de inicio/fin de la prueba o suscripción y contadores
+            temporales de uso.
+          </p>
+        </section>
+
+        <section id="no-hacemos">
+          <h2>5. Lo que no hacemos</h2>
+          <p>
+            No mostramos publicidad, no usamos rastreadores de terceros ni vendemos ni cedemos tus datos personales.
+          </p>
+        </section>
+
+        <section id="eliminacion">
+          <h2>6. Eliminación de datos y contacto</h2>
+          <p>
+            Puedes eliminar tus datos locales borrando o desinstalando la app. Si deseas eliminar tu cuenta y los registros
+            asociados en la nube, escríbenos a <a href="mailto:contacto@bazaes.cl">contacto@bazaes.cl</a> desde tu correo
+            registrado y procesaremos la solicitud en un plazo máximo de 7 días.
+          </p>
+        </section>
+
+        <nav class="legal-crosslink" aria-label="Documentos relacionados">
+          <a href="/">Volver al recetario principal</a>
+          <a href="/terminos/">Leer Condiciones del Servicio</a>
+        </nav>
+      </article>
+    </div>
+  </main>
+</Layout>

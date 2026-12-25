@@ -1,0 +1,247 @@
+---
+import Layout from '../layouts/Layout.astro';
+import '../styles/page.css';
+---
+<Layout
+  title="SonIA, tu asistente de cocina"
+  description="SonIA es tu asistente de cocina en español: guarda tus recetas en tu teléfono sin internet, cruza tu despensa y escala porciones al instante."
+  currentPath="/"
+  isHome={true}
+>
+  <main id="contenido">
+    <section class="hero-stage" aria-label="Presentación de SonIA">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1>SonIA cocina contigo cada día.</h1>
+          <p class="lead">
+            Tu asistente en español con recetario sin internet y despensa inteligente.
+          </p>
+
+          <div class="hero-actions">
+            <a
+              class="btn btn--primary"
+              href="https://github.com/nbazaes/asistente-cocina/releases/latest"
+              data-apk-download
+              rel="noopener noreferrer"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17.6 9.48 19.44 6.3a.63.63 0 0 0-.23-.86.63.63 0 0 0-.86.23l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67a.63.63 0 0 0-.86-.23.63.63 0 0 0-.23.86l1.84 3.18A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 7 15.25Zm10 0a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 17 15.25Z" />
+              </svg>
+              Descargar para Android
+            </a>
+            <a class="btn btn--secondary" href="#que-es-sonia">
+              ¿Qué es SonIA?
+            </a>
+          </div>
+
+          <p class="hero-note">
+            Versión beta para Android. Algunas funciones pueden cambiar antes del lanzamiento final.
+          </p>
+        </div>
+
+        <div class="hero-stage-device" data-loop>
+          <div class="sonia-device" data-sonia-phone>
+            <div class="sonia-device-screen">
+              <div class="sonia-device-top">
+                <span class="sonia-device-name">SonIA</span>
+                <span class="sonia-device-state">En tu cocina</span>
+              </div>
+
+              <div class="sonia-avatar-stage">
+                <svg
+                  class="sonia-brand-avatar"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 1024 1024"
+                  width="168"
+                  height="168"
+                  role="img"
+                  aria-label="Avatar animado de SonIA"
+                >
+                  <rect width="1024" height="1024" rx="220" fill="var(--mark-canvas)" />
+                  <g class="sonia-hat-group">
+                    <path
+                      d="M424 345C395 325 382 302 382 272C382 215 438 173 512 173S642 215 642 272C642 302 629 325 600 345Z"
+                      fill="var(--mark-sage)"
+                      stroke="var(--mark-sage-dark)"
+                      stroke-width="20"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M424 345C435 305 589 305 600 345M462 305C432 265 440 205 480 178M562 305C592 265 584 205 544 178"
+                      fill="none"
+                      stroke="var(--mark-sage-dark)"
+                      stroke-width="16"
+                      stroke-linecap="round"
+                    />
+                  </g>
+                  <g class="sonia-head-group">
+                    <rect x="200" y="336" width="624" height="496" rx="100" fill="var(--mark-paper)" stroke="var(--mark-sage-dark)" stroke-width="22" />
+                    <rect x="268" y="440" width="488" height="312" rx="60" fill="none" stroke="var(--mark-sage-dark)" stroke-width="16" />
+                    <g fill="none" stroke="var(--mark-walnut)" stroke-width="20" stroke-linecap="round">
+                      <circle cx="401" cy="578" r="78" />
+                      <circle cx="623" cy="578" r="78" />
+                      <path d="M479 570Q512 548 545 570M306 574H323M701 574H718" />
+                      <g class="sonia-eyes-group">
+                        <path d="M376 592C384 558 426 558 434 592M590 592C598 558 640 558 648 592" />
+                      </g>
+                      <path d="M454 694Q512 740 570 694" />
+                    </g>
+                  </g>
+                </svg>
+
+                <div class="sonia-chat-loop" aria-live="off">
+                  <p class="sonia-msg sonia-msg--user" data-sonia-question>
+                    ¿Qué cocino hoy con patatas, cebolla y huevos?
+                  </p>
+                  <p class="sonia-msg sonia-msg--reply" data-sonia-reply>
+                    Puedes hacer una Tortilla de patatas en 45&nbsp;min. ¿Escalo las porciones?
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="que-es-sonia" class="section-block--tight" aria-labelledby="heading-que-es">
+      <div class="container">
+        <div class="intro-grid">
+          <div class="intro-lead-col">
+            <h2 id="heading-que-es">¿Qué es SonIA?</h2>
+            <p class="lead">
+              SonIA es tu compañera de cocina en el teléfono. Te ayuda a decidir qué preparar con lo que ya tienes en casa y te acompaña paso a paso hasta servir el plato.
+            </p>
+          </div>
+
+          <dl class="intro-pillars">
+            <div class="intro-pillar">
+              <dt>Tu recetario de siempre</dt>
+              <dd>Reúne tus recetas familiares y tus platos favoritos en un solo lugar, listos para leer con una mano.</dd>
+            </div>
+            <div class="intro-pillar">
+              <dt>Una chef que te entiende</dt>
+              <dd>Le puedes preguntar por sustituciones, tiempos o ideas nuevas mientras cocinas, en español y sin vueltas.</dd>
+            </div>
+            <div class="intro-pillar">
+              <dt>Sin ruido ni anuncios</dt>
+              <dd>Diseñada para cocinar tranquilo: letras claras, sin publicidad y sin obligarte a crear una cuenta.</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section id="recetario" class="section-block" aria-labelledby="heading-recetario">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="heading-recetario">Escala porciones y cruza tu despensa</h2>
+          <p class="lead">
+            Prueba una ficha real del recetario inicial de SonIA. Cambia comensales y marca los ingredientes que tienes en casa.
+          </p>
+        </div>
+
+        <div class="workbench-well grained" data-recipe-demo>
+          <noscript>
+            <h3>Tortilla de patatas (4 personas, 45 min)</h3>
+            <p>Activa JavaScript para escalar porciones y marcar ingredientes en tu despensa.</p>
+          </noscript>
+        </div>
+      </div>
+    </section>
+
+    <section id="funciones" class="band-surface grained" aria-labelledby="heading-funciones">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="heading-funciones">Tu cocina ordenada, ayuda al instante</h2>
+          <p class="lead">
+            Pensada para el día a día en casa: tus recetas disponibles siempre y un asistente listo cuando lo necesitas.
+          </p>
+        </div>
+
+        <dl class="maker-log">
+          <div class="maker-log-row">
+            <dt>Tus recetas en tu teléfono, sin internet</dt>
+            <dd>Todo tu recetario, tus pasos y tu despensa se guardan directamente en tu teléfono y abren al instante, incluso sin señal ni Wi-Fi.</dd>
+          </div>
+          <div class="maker-log-row">
+            <dt>Ayuda inteligente mientras cocinas</dt>
+            <dd>Pregunta cómo reemplazar un ingrediente sobre la receta que estás haciendo, busca platos nuevos o sácale una foto a una receta en papel para guardarla.</dd>
+          </div>
+          <div class="maker-log-row">
+            <dt>Comparte recetas en segundos</dt>
+            <dd>Envía cualquier receta a un familiar o amigo con un código corto, sin cuentas obligatorias ni redes sociales.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="modalidades" class="section-block" aria-labelledby="heading-modalidades">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="heading-modalidades">Elige cómo prefieres usarla</h2>
+          <p class="lead">
+            Empieza sin registrarte o activa la prueba gratuita cuando quieras. Puedes cambiar de opción en cualquier momento desde Ajustes.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="modes-table">
+            <thead>
+              <tr>
+                <th scope="col">Qué incluye</th>
+                <th scope="col">Gratis en tu teléfono</th>
+                <th scope="col">Prueba de 7 días</th>
+                <th scope="col">Plan Pro (próximamente)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Recetario y despensa</th>
+                <td data-label="Gratis en tu teléfono">Tus recetas guardadas en tu teléfono, sin internet.</td>
+                <td data-label="Prueba de 7 días" class="col-trial">En tu teléfono y respaldadas en todos tus dispositivos.</td>
+                <td data-label="Plan Pro (próximamente)">En tu teléfono y respaldadas en todos tus dispositivos.</td>
+              </tr>
+              <tr>
+                <th scope="row">Cuenta</th>
+                <td data-label="Gratis en tu teléfono">No necesitas crear cuenta.</td>
+                <td data-label="Prueba de 7 días" class="col-trial">Entra con tu correo o con tu cuenta de Google.</td>
+                <td data-label="Plan Pro (próximamente)">Entra con tu correo o con tu cuenta de Google.</td>
+              </tr>
+              <tr>
+                <th scope="row">Asistente de cocina</th>
+                <td data-label="Gratis en tu teléfono">Si quieres usarlo, puedes conectar tu propia clave guardada solo en tu teléfono.</td>
+                <td data-label="Prueba de 7 días" class="col-trial num">Listo para usar: hasta 25 consultas al día y 10 búsquedas por semana.</td>
+                <td data-label="Plan Pro (próximamente)">Uso libre sin límites diarios ni semanales, siempre listo para ayudarte.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="privacy-line">
+          <span>Sin publicidad.</span>
+          <span>Sin rastreadores.</span>
+          <span>Proyecto transparente y abierto.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    import { initSoniaPhone } from '../components/soniaPhone';
+    import { initRecipeDemo } from '../components/recipeDemo';
+    import { initApkDownloadLinks } from '../components/apkDownload';
+
+    initApkDownloadLinks();
+
+    const phoneRoot = document.querySelector<HTMLElement>('[data-sonia-phone]');
+    if (phoneRoot) {
+      initSoniaPhone(phoneRoot);
+    }
+
+    const demoRoot = document.querySelector<HTMLElement>('[data-recipe-demo]');
+    if (demoRoot) {
+      initRecipeDemo(demoRoot);
+    }
+  </script>
+</Layout>

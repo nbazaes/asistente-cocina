@@ -1,0 +1,162 @@
+/* Hallmark · shape: Long Document · genre: atmospheric · theme: Spore (by request) · redesign: full
+ * hero: Banner · nav: slab · footer: letter close · imagery: none · signature: sticky index beside warm grained legal sheet · spore: cellar (SonIA brand dark/light)
+ * axes: dark/roman-serif/warm · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V4 · weakest: S, legal prose is shared across apps; tied directly to SonIA SQLite, Clerk, and Cloudflare Workers facts */
+@import url("./tokens.css");
+@import url("./base.css");
+
+.legal-main {
+  padding-block: var(--space-2xl) 0;
+}
+
+.legal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  gap: var(--gap-columns);
+  align-items: start;
+}
+
+.legal-toc {
+  position: sticky;
+  top: var(--space-3xl);
+  padding-top: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.legal-toc-title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  color: var(--color-ink);
+  margin-bottom: var(--space-sm);
+}
+
+.legal-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.legal-toc a {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+  text-decoration: none;
+}
+
+.legal-toc a:hover,
+.legal-toc a[aria-current="location"] {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+}
+
+.legal-doc {
+  background: var(--color-paper-2);
+  border-radius: var(--radius-card);
+  padding: var(--space-2xl);
+}
+
+.legal-header {
+  padding-bottom: var(--space-lg);
+  margin-bottom: var(--space-xl);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.legal-header h1 {
+  font-size: var(--text-display-s);
+  margin-bottom: var(--space-xs);
+}
+
+.legal-meta {
+  font-size: var(--text-sm);
+  color: var(--color-walnut);
+}
+
+.legal-summary {
+  border-top: var(--rule-hair) solid var(--color-rule);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  padding-block: var(--space-md);
+  margin-block: var(--space-lg);
+  color: var(--color-ink);
+}
+
+.legal-doc section {
+  margin-top: var(--space-xl);
+}
+
+.legal-doc h2 {
+  font-size: var(--text-2xl);
+  margin-bottom: var(--space-sm);
+  scroll-margin-top: var(--space-xl);
+}
+
+.legal-doc p,
+.legal-doc li {
+  max-width: 68ch;
+  line-height: 1.7;
+  color: var(--color-ink-2);
+}
+
+.legal-doc p + p {
+  margin-top: var(--space-sm);
+}
+
+.legal-doc ul {
+  margin: var(--space-sm) 0 0;
+  padding-left: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.legal-crosslink {
+  margin-top: var(--space-2xl);
+  padding-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-md);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 60rem) {
+  .legal-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+
+  .legal-toc {
+    position: static;
+  }
+
+  .legal-doc {
+    padding: var(--space-lg);
+  }
+}
+
+@media (pointer: coarse) {
+  .legal-toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media print {
+  .legal-toc,
+  .legal-crosslink {
+    display: none !important;
+  }
+
+  .legal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .legal-doc {
+    background: transparent;
+    padding: 0;
+  }
+}

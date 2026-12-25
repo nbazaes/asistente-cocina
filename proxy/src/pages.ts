@@ -266,9 +266,11 @@ export function renderTermsPage(): Response {
 
       <h2>4. Aviso culinario y alergias</h2>
       <p>
-        Las recetas, sustituciones y sugerencias generadas por inteligencia artificial son orientativas.
-        Verifica siempre los ingredientes, tiempos de cocción y posibles alérgenos antes de preparar o consumir
-        cualquier alimento.
+        Las recetas, sustituciones y sugerencias generadas por SonIA provienen de un modelo de lenguaje de
+        inteligencia artificial, por lo que pueden sufrir alucinaciones, contener errores o equivocarse en
+        cantidades, ingredientes o preparaciones. Son únicamente orientativas: debes verificar siempre los
+        ingredientes, proporciones, tiempos y temperaturas de cocción, así como posibles alérgenos o
+        intolerancias antes de preparar o consumir cualquier alimento.
       </p>
 
       <h2>5. Licencia y disponibilidad</h2>
