@@ -12,9 +12,13 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
+import * as Linking from 'expo-linking';
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { useSignIn, useSignUp, useSSO, useAuth } from '@clerk/expo';
+
+WebBrowser.maybeCompleteAuthSession();
 import { useRepositories } from '../../data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../stores/useRecipeStore';
 import { CloudSyncService } from '../../services/sync/CloudSyncService';
@@ -80,18 +84,27 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
     setErrorMessage(null);
     setSsoLoading(strategy);
     try {
-      const redirectUrl = AuthSession.makeRedirectUri({
-        path: 'sso-callback',
-      });
+      const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+      const redirectUrl = isExpoGo
+        ? Linking.createURL('sso-callback')
+        : AuthSession.makeRedirectUri({
+            scheme: 'asistente-cocina',
+            path: 'sso-callback',
+          });
       const { createdSessionId, setActive, signIn: ssoSignIn, signUp: ssoSignUp } = await startSSOFlow({
         strategy,
         redirectUrl,
+        authSessionOptions: {
+          showInRecents: true,
+        },
       });
 
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
         const uid = ssoSignIn?.id || ssoSignUp?.id || 'authenticated_user';
         await handlePostAuthSuccess(uid);
+      } else if (ssoSignUp?.status === 'missing_requirements') {
+        setErrorMessage('Tu cuenta requiere completar datos adicionales. Prueba registrarte con correo.');
       }
     } catch (err: any) {
       const detailed =
