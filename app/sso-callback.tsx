@@ -11,15 +11,24 @@ WebBrowser.maybeCompleteAuthSession();
 export default function SsoCallbackScreen() {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
-  const hasCompletedOnboarding = useSettingsStore((s) => s.hasCompletedOnboarding);
   const { colors } = useTheme();
 
   useEffect(() => {
-    if (!isLoaded) return;
-    if (isSignedIn) {
-      router.replace(hasCompletedOnboarding ? '/(tabs)' : '/onboarding');
+    if (!isLoaded || !isSignedIn) return;
+
+    const navigate = () => {
+      const completed = useSettingsStore.getState().hasCompletedOnboarding;
+      router.replace(completed ? '/(tabs)' : '/onboarding?step=3&choice=trial');
+    };
+
+    if (useSettingsStore.persist.hasHydrated()) {
+      navigate();
+      return;
     }
-  }, [isLoaded, isSignedIn, hasCompletedOnboarding, router]);
+
+    const unsubscribe = useSettingsStore.persist.onFinishHydration(navigate);
+    return unsubscribe;
+  }, [isLoaded, isSignedIn, router]);
 
   return (
     <View

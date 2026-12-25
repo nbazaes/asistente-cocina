@@ -13,7 +13,8 @@ export const secureStorage: StateStorage = {
     }
     try {
       return await SecureStore.getItemAsync(name);
-    } catch {
+    } catch (e) {
+      console.warn('Error reading from SecureStore', e);
       return null;
     }
   },

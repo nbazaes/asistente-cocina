@@ -9,7 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AppIcon } from '../src/components/common/AppIcon';
@@ -68,19 +68,35 @@ function formatSpanishDate(iso: string | null): string {
 
 export default function OnboardingScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ step?: string; choice?: string }>();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { isSignedIn, userId, getToken } = useAuth();
   const { completeOnboarding, activateTrial, setAiMode, setSearchMode } = useSettingsStore();
 
-  const [step, setStep] = useState<Step>(1);
-  const [selectedChoice, setSelectedChoice] = useState<OnboardingChoice>('trial');
+  const initialStep: Step = params.step === '3' ? 3 : params.step === '2' ? 2 : 1;
+  const initialChoice: OnboardingChoice = params.choice === 'byok' ? 'byok' : 'trial';
+
+  const [step, setStep] = useState<Step>(initialStep);
+  const [selectedChoice, setSelectedChoice] = useState<OnboardingChoice>(initialChoice);
   const [authModalVisible, setAuthModalVisible] = useState(false);
   const [upgradeModalVisible, setUpgradeModalVisible] = useState(false);
   const [activatingTrial, setActivatingTrial] = useState(false);
   const [trialRecord, setTrialRecord] = useState<EntitlementRecord | null>(null);
   const [trialError, setTrialError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (params.step === '3') {
+      setStep(3);
+      setAuthModalVisible(false);
+    } else if (params.step === '2') {
+      setStep(2);
+    }
+    if (params.choice === 'trial' || params.choice === 'byok') {
+      setSelectedChoice(params.choice);
+    }
+  }, [params.step, params.choice]);
 
   useEffect(() => {
     if (step !== 3 || selectedChoice !== 'trial' || !isSignedIn || !userId || trialRecord) {

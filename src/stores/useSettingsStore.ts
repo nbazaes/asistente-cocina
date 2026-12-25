@@ -336,12 +336,14 @@ export const useSettingsStore = create<SettingsState>()(
         };
 
         // Preserve existing configured users so they are not blocked by onboarding
-        if (
-          raw.hasCompletedOnboarding === undefined &&
-          (Boolean(merged.apiKey) || Boolean(merged.serperApiKey))
-        ) {
-          merged.hasCompletedOnboarding = true;
-          merged.onboardingChoice = 'byok';
+        if (raw.hasCompletedOnboarding === undefined) {
+          if (Boolean(merged.apiKey) || Boolean(merged.serperApiKey)) {
+            merged.hasCompletedOnboarding = true;
+            merged.onboardingChoice = 'byok';
+          } else if (Boolean(merged.trialStartedAt) || Boolean(merged.proExpiresAt)) {
+            merged.hasCompletedOnboarding = true;
+            merged.onboardingChoice = 'trial';
+          }
         }
 
         const computed = computeEntitlementStatus(
