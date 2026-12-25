@@ -54,6 +54,7 @@ interface SettingsState {
   proExpiresAt: string | null;
   subscriptionStatus: EntitlementStatus;
   themePreference: ThemePreference;
+  hasAcceptedTerms: boolean;
   setApiKey: (key: string) => void;
   clearApiKey: () => void;
   setProviderId: (id: string) => void;
@@ -62,6 +63,7 @@ interface SettingsState {
   setAiMode: (mode: AiMode) => void;
   setSearchMode: (mode: SearchMode) => void;
   setThemePreference: (pref: ThemePreference) => void;
+  acceptTerms: () => void;
   resetFreeSearchIfNewWeek: () => void;
   completeOnboarding: (choice: OnboardingChoice) => void;
   resetOnboarding: () => void;
@@ -142,6 +144,7 @@ export const useSettingsStore = create<SettingsState>()(
         proExpiresAt: null,
         subscriptionStatus: 'none',
         themePreference: 'system',
+        hasAcceptedTerms: false,
 
         setApiKey: (key: string) => {
           const trimmed = key.trim();
@@ -231,6 +234,10 @@ export const useSettingsStore = create<SettingsState>()(
 
         setThemePreference: (pref: ThemePreference) => {
           set({ themePreference: pref });
+        },
+
+        acceptTerms: () => {
+          set({ hasAcceptedTerms: true });
         },
 
         resetFreeSearchIfNewWeek: () => {
@@ -362,6 +369,7 @@ export const useSettingsStore = create<SettingsState>()(
         proExpiresAt: state.proExpiresAt,
         subscriptionStatus: state.subscriptionStatus,
         themePreference: state.themePreference,
+        hasAcceptedTerms: state.hasAcceptedTerms,
       }),
     },
   ),

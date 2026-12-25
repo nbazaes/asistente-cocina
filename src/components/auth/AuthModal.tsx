@@ -21,6 +21,12 @@ import { useSignIn, useSignUp, useSSO, useAuth } from '@clerk/expo';
 WebBrowser.maybeCompleteAuthSession();
 import { useRepositories } from '../../data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../stores/useRecipeStore';
+import { useSettingsStore } from '../../stores/useSettingsStore';
+import {
+  TERMS_INTRO,
+  TERMS_SECTIONS,
+  TERMS_UPDATED_AT,
+} from '../../constants/legalContent';
 import { CloudSyncService } from '../../services/sync/CloudSyncService';
 import {
   useTheme,
@@ -55,6 +61,12 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
   const [code, setCode] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [ssoLoading, setSsoLoading] = useState<string | null>(null);
+  const hasAcceptedTerms = useSettingsStore((s) => s.hasAcceptedTerms);
+  const acceptTerms = useSettingsStore((s) => s.acceptTerms);
+  const [termsChecked, setTermsChecked] = useState(hasAcceptedTerms);
+  const [viewingTerms, setViewingTerms] = useState(false);
+
+  const termsSatisfied = hasAcceptedTerms || termsChecked;
 
   React.useEffect(() => {
     if (Platform.OS !== 'android' || !visible) return;
@@ -81,6 +93,13 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
   };
 
   const handleSSO = async (strategy: 'oauth_google' | 'oauth_apple') => {
+    if (!termsSatisfied) {
+      setErrorMessage('Debes aceptar los Términos y Condiciones para continuar.');
+      return;
+    }
+    if (!hasAcceptedTerms) {
+      acceptTerms();
+    }
     setErrorMessage(null);
     setSsoLoading(strategy);
     try {
@@ -120,6 +139,13 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
   };
 
   const handleEmailSubmit = async () => {
+    if (!termsSatisfied) {
+      setErrorMessage('Debes aceptar los Términos y Condiciones para continuar.');
+      return;
+    }
+    if (!hasAcceptedTerms) {
+      acceptTerms();
+    }
     setErrorMessage(null);
     if (!email || !password) {
       setErrorMessage('Por favor ingresa tu correo y contraseña.');
@@ -212,6 +238,39 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
             <View style={styles.topHandle} />
           </View>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+            {viewingTerms ? (
+              <View>
+                <View style={styles.header}>
+                  <Text style={styles.title}>Términos y Condiciones</Text>
+                  <Text style={styles.subtitle}>Última actualización: {TERMS_UPDATED_AT}</Text>
+                </View>
+                <Text style={styles.termsBody}>{TERMS_INTRO}</Text>
+                {TERMS_SECTIONS.map((sec) => (
+                  <View key={sec.heading}>
+                    <Text style={styles.termsHeading}>{sec.heading}</Text>
+                    <Text style={styles.termsBody}>{sec.body}</Text>
+                  </View>
+                ))}
+                <TouchableOpacity
+                  style={[styles.primaryBtn, { marginTop: spacing.lg }]}
+                  onPress={() => {
+                    setTermsChecked(true);
+                    setViewingTerms(false);
+                  }}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.primaryBtnText}>Aceptar y volver</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.closeBtn}
+                  onPress={() => setViewingTerms(false)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.closeBtnText}>Volver sin aceptar</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <>
             <View style={styles.header}>
               <View style={{ width: 44, height: 44, borderRadius: borderRadius.md, backgroundColor: colors.surfaceMint, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm }}>
                 <Ionicons name="person-circle-outline" size={24} color={colors.primaryDark} />
@@ -276,12 +335,45 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
               </View>
             ) : (
               <>
+                {!hasAcceptedTerms && (
+                  <View style={styles.termsRow}>
+                    <TouchableOpacity
+                      onPress={() => {
+                        setTermsChecked((v) => !v);
+                        setErrorMessage(null);
+                      }}
+                      style={styles.checkboxHit}
+                      activeOpacity={0.7}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: termsChecked }}
+                    >
+                      <Ionicons
+                        name={termsChecked ? 'checkbox' : 'square-outline'}
+                        size={22}
+                        color={termsChecked ? colors.primary : colors.textSecondary}
+                      />
+                    </TouchableOpacity>
+                    <Text style={styles.termsLabel}>
+                      Leí y acepto los{' '}
+                      <Text
+                        style={styles.termsLink}
+                        onPress={() => setViewingTerms(true)}
+                      >
+                        Términos y Condiciones
+                      </Text>
+                    </Text>
+                  </View>
+                )}
+
                 {/* Social Login Buttons */}
                 <View style={styles.socialButtonsContainer}>
                   <TouchableOpacity
-                    style={[styles.socialBtn, ssoLoading === 'oauth_google' && styles.btnDisabled]}
+                    style={[
+                      styles.socialBtn,
+                      (ssoLoading === 'oauth_google' || !termsSatisfied) && styles.btnDisabled,
+                    ]}
                     onPress={() => handleSSO('oauth_google')}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || !termsSatisfied}
                     activeOpacity={0.8}
                   >
                     {ssoLoading === 'oauth_google' ? (
@@ -296,9 +388,13 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
 
                   {Platform.OS === 'ios' && (
                     <TouchableOpacity
-                      style={[styles.socialBtn, styles.appleBtn, ssoLoading === 'oauth_apple' && styles.btnDisabled]}
+                      style={[
+                        styles.socialBtn,
+                        styles.appleBtn,
+                        (ssoLoading === 'oauth_apple' || !termsSatisfied) && styles.btnDisabled,
+                      ]}
                       onPress={() => handleSSO('oauth_apple')}
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || !termsSatisfied}
                       activeOpacity={0.8}
                     >
                       {ssoLoading === 'oauth_apple' ? (
@@ -345,9 +441,9 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
                   />
 
                   <TouchableOpacity
-                    style={[styles.primaryBtn, isSubmitting && styles.btnDisabled]}
+                    style={[styles.primaryBtn, (isSubmitting || !termsSatisfied) && styles.btnDisabled]}
                     onPress={handleEmailSubmit}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || !termsSatisfied}
                     activeOpacity={0.85}
                   >
                     {isSubmitting ? (
@@ -383,6 +479,8 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
             <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
               <Text style={styles.closeBtnText}>Continuar en modo local</Text>
             </TouchableOpacity>
+              </>
+            )}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
@@ -558,5 +656,46 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontFamily: fonts.body,
     color: colors.textSecondary,
     textDecorationLine: 'underline',
+  },
+  termsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.md,
+    gap: spacing.xs + 2,
+  },
+  checkboxHit: {
+    padding: 4,
+  },
+  termsLabel: {
+    flex: 1,
+    fontSize: fontSize.xs + 1,
+    fontFamily: fonts.body,
+    color: colors.text,
+    lineHeight: 18,
+  },
+  termsLink: {
+    color: colors.primaryDark,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+  },
+  termsHeading: {
+    fontSize: fontSize.sm + 1,
+    fontFamily: fonts.heading,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+  },
+  termsBody: {
+    fontSize: fontSize.sm,
+    fontFamily: fonts.body,
+    color: colors.textSecondary,
+    lineHeight: 20,
   },
 });

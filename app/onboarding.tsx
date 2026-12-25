@@ -260,7 +260,7 @@ export default function OnboardingScreen() {
                 </View>
                 <View style={styles.bulletRow}>
                   <AppIcon name="checkmark" size="sm" color={colors.primaryDark} />
-                  <Text style={styles.bulletText}>Sincronización en la nube con cuenta Clerk</Text>
+                  <Text style={styles.bulletText}>Sincronización en la nube con tu cuenta gratuita</Text>
                 </View>
               </View>
 
@@ -338,8 +338,8 @@ export default function OnboardingScreen() {
                 </View>
                 <Text style={styles.stepTitle}>Crea tu cuenta gratuita</Text>
                 <Text style={styles.activationText}>
-                  Inicia sesión con Clerk para activar tus {TRIAL_DURATION_DAYS} días de prueba
-                  preconfigurados y sincronizar tus recetas entre dispositivos.
+                  Inicia sesión o crea tu cuenta gratuita para activar tus {TRIAL_DURATION_DAYS} días
+                  de prueba preconfigurados y sincronizar tus recetas entre dispositivos.
                 </Text>
 
                 <Text style={[styles.finePrint, { textAlign: 'center', marginTop: -spacing.sm, marginBottom: spacing.md }]}>

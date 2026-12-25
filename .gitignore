@@ -59,6 +59,9 @@ yarn-error.*
 # Tareas locales
 tareas.md
 
+# Registros DNS locales
+clerk-clerk.bazaes.cl.zone
+
 # Cloudflare Worker local secrets & build
 proxy/.dev.vars
 proxy/.wrangler/

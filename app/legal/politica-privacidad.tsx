@@ -31,7 +31,7 @@ export default function PoliticaPrivacidadScreen() {
         >
           <AppIcon name="arrow-back" size="md" color={colors.primaryDark} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Privacidad y Términos</Text>
+        <Text style={styles.headerTitle}>Política de Privacidad</Text>
         <View style={{ width: 38 }} />
       </View>
 

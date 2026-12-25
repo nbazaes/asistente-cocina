@@ -17,6 +17,7 @@ import { computeEntitlementStatus } from '../../src/services/billing/Subscriptio
 import { Ionicons } from '@expo/vector-icons';
 import { AppIcon, type AppIconName } from '../../src/components/common/AppIcon';
 import { SoniaAvatar } from '../../src/components/common/SoniaAvatar';
+import { AnimatedProgressBar } from '../../src/components/motion';
 import {
   useTheme,
   useThemedStyles,
@@ -26,11 +27,14 @@ import {
   borderRadius,
   shadows,
   fonts,
+  tabularNums,
 } from '../../src/theme';
 
 import { useUser, useAuth, useClerk } from '@clerk/expo';
 import { AuthModal } from '../../src/components/auth/AuthModal';
+import { AccountEditModal } from '../../src/components/settings/AccountEditModal';
 import { ByokConfigForm } from '../../src/components/settings/ByokConfigForm';
+import { SettingsSectionCard } from '../../src/components/settings/SettingsSectionCard';
 import { UpgradeModal } from '../../src/components/billing/UpgradeModal';
 import { useRepositories } from '../../src/data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../src/stores/useRecipeStore';
@@ -92,7 +96,11 @@ export default function SettingsScreen() {
   const { signOut } = useClerk();
 
   const [authModalVisible, setAuthModalVisible] = React.useState(false);
+  const [accountEditVisible, setAccountEditVisible] = React.useState(false);
   const [upgradeModalVisible, setUpgradeModalVisible] = React.useState(false);
+  const [openSection, setOpenSection] = React.useState<'account' | 'ai' | 'appearance' | 'about' | null>('account');
+  const toggleSection = (key: 'account' | 'ai' | 'appearance' | 'about') =>
+    setOpenSection((prev) => (prev === key ? null : key));
   const {
     serperApiKey,
     aiMode,
@@ -145,7 +153,7 @@ export default function SettingsScreen() {
   const handleSignOut = () => {
     showAlert(
       'Cerrar sesión',
-      '¿Deseas cerrar tu sesión de Clerk? Tus recetas locales seguirán estando disponibles en tu dispositivo.',
+      '¿Deseas cerrar tu sesión? Tus recetas locales seguirán estando disponibles en tu dispositivo.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -165,54 +173,37 @@ export default function SettingsScreen() {
     router.replace('/onboarding');
   };
 
+  const currentThemeLabel =
+    THEME_OPTIONS.find((opt) => opt.key === themePreference)?.label ?? 'Sistema';
+  const accountSummary =
+    isSignedIn && user
+      ? `${user.firstName || user.fullName || 'Cuenta activa'} · ${planStatusTitle}`
+      : `Modo local · ${planStatusTitle}`;
+  const aiSummary =
+    aiMode === 'managed'
+      ? `SonIA gestionada · Búsqueda ${searchMode === 'managed' ? 'incluida' : 'Serper'}`
+      : `Modo BYOK · Búsqueda ${searchMode === 'managed' ? 'incluida' : 'Serper'}`;
+  const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + spacing.xl }]}
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={styles.title}>Ajustes</Text>
 
-        {/* Appearance / Theme Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <AppIcon name="contrast-outline" size="sm" color={colors.primaryDark} />
-            <Text style={styles.sectionTitle}>Apariencia</Text>
-          </View>
+        {/* 1. Cuenta y Plan */}
+        <SettingsSectionCard
+          title="Cuenta y Plan"
+          subtitle={accountSummary}
+          icon="person-circle-outline"
+          expanded={openSection === 'account'}
+          onToggle={() => toggleSection('account')}
+        >
+          <Text style={styles.subGroupTitle}>Cuenta y Sincronización</Text>
           <Text style={styles.description}>
-            Elige el tema visual de la aplicación o sigue automáticamente la configuración de tu dispositivo.
-          </Text>
-          <View style={styles.modeRow}>
-            {THEME_OPTIONS.map((opt) => {
-              const active = themePreference === opt.key;
-              return (
-                <TouchableOpacity
-                  key={opt.key}
-                  style={[styles.modeBtn, active && styles.modeBtnActive]}
-                  onPress={() => setThemePreference(opt.key)}
-                  activeOpacity={0.75}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                    <AppIcon
-                      name={opt.icon}
-                      size="xs"
-                      color={active ? colors.white : colors.textSecondary}
-                    />
-                    <Text style={[styles.modeBtnText, active && styles.modeBtnTextActive]}>
-                      {opt.label}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* Account & Cloud Sync Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <AppIcon name="person-circle-outline" size="sm" color={colors.primaryDark} />
-            <Text style={styles.sectionTitle}>Cuenta y Sincronización</Text>
-          </View>
-          <Text style={styles.description}>
-            Sincroniza tus recetas entre dispositivos y comparte con tus amigos mediante Clerk.
+            Sincroniza tus recetas entre dispositivos y compártelas con tus amigos en la nube.
           </Text>
 
           {isSignedIn && user ? (
@@ -233,9 +224,13 @@ export default function SettingsScreen() {
                     {user.primaryEmailAddress?.emailAddress || ''}
                   </Text>
                 </View>
-                <View style={styles.authProviderBadge}>
-                  <Text style={styles.authProviderText}>Clerk</Text>
-                </View>
+                <TouchableOpacity
+                  style={styles.authProviderBadge}
+                  onPress={() => setAccountEditVisible(true)}
+                  activeOpacity={0.75}
+                >
+                  <Text style={styles.authProviderText}>Editar</Text>
+                </TouchableOpacity>
               </View>
 
               <View style={styles.syncInfoRow}>
@@ -280,7 +275,7 @@ export default function SettingsScreen() {
               </View>
               <Text style={styles.guestTitle}>Modo Local / Invitado</Text>
               <Text style={styles.guestSubtitle}>
-                Inicia sesión con tu cuenta de Clerk para respaldar tus recetas en la nube, compartirlas mediante códigos y sincronizar tus dispositivos.
+                Inicia sesión con tu cuenta para respaldar tus recetas en la nube, compartirlas mediante códigos y sincronizar tus dispositivos.
               </Text>
               <TouchableOpacity
                 style={styles.loginBtn}
@@ -291,14 +286,10 @@ export default function SettingsScreen() {
               </TouchableOpacity>
             </View>
           )}
-        </View>
 
-        {/* Plan & Subscription Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <AppIcon name="sparkles-outline" size="sm" color={colors.primaryDark} />
-            <Text style={styles.sectionTitle}>Plan y Suscripción</Text>
-          </View>
+          <View style={styles.subDivider} />
+
+          <Text style={styles.subGroupTitle}>Plan y Suscripción</Text>
           <View style={styles.accountCard}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs }}>
               <Text style={styles.accountName}>{planStatusTitle}</Text>
@@ -308,6 +299,28 @@ export default function SettingsScreen() {
                 color={entitlement.status === 'trial_expired' ? colors.error : colors.primaryDark}
               />
             </View>
+
+            {(entitlement.status === 'trial_active' || entitlement.status === 'trial_expired') && (
+              <View style={styles.trialProgressWrap}>
+                <View style={styles.trialProgressLabels}>
+                  <Text style={styles.trialProgressTitle}>Prueba gratuita</Text>
+                  <Text style={[styles.trialProgressCount, tabularNums]}>
+                    {entitlement.daysRemaining} de {TRIAL_DURATION_DAYS} días restantes
+                  </Text>
+                </View>
+                <AnimatedProgressBar
+                  progress={entitlement.daysRemaining / TRIAL_DURATION_DAYS}
+                  height={7}
+                  fillColor={
+                    entitlement.status === 'trial_expired'
+                      ? colors.error
+                      : entitlement.daysRemaining <= 2
+                        ? colors.warning
+                        : colors.primary
+                  }
+                />
+              </View>
+            )}
             <Text style={styles.description}>
               {aiMode === 'byok'
                 ? 'Usas tus propias claves de IA sin suscripción. Puedes activar el modo preconfigurado cuando quieras.'
@@ -333,13 +346,17 @@ export default function SettingsScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </SettingsSectionCard>
 
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <SoniaAvatar size={20} />
-            <Text style={styles.sectionTitle}>SonIA (IA)</Text>
-          </View>
+        {/* 2. SonIA y Búsqueda */}
+        <SettingsSectionCard
+          title="SonIA y Búsqueda"
+          subtitle={aiSummary}
+          customIcon={<SoniaAvatar size={22} />}
+          expanded={openSection === 'ai'}
+          onToggle={() => toggleSection('ai')}
+        >
+          <Text style={styles.subGroupTitle}>SonIA (IA)</Text>
           <Text style={styles.description}>
             Elige cómo quieres usar a SonIA: en modo preconfigurado (Prueba / Pro) o con tu propia clave.
           </Text>
@@ -378,13 +395,10 @@ export default function SettingsScreen() {
           ) : (
             <ByokConfigForm />
           )}
-        </View>
 
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <AppIcon name="search-outline" size="sm" color={colors.primaryDark} />
-            <Text style={styles.sectionTitle}>Búsqueda Web</Text>
-          </View>
+          <View style={styles.subDivider} />
+
+          <Text style={styles.subGroupTitle}>Búsqueda Web</Text>
           <Text style={styles.description}>
             Elige cómo buscar recetas online desde el chat.
           </Text>
@@ -467,21 +481,59 @@ export default function SettingsScreen() {
               )}
             </>
           )}
-        </View>
+        </SettingsSectionCard>
 
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <AppIcon name="information-circle-outline" size="sm" color={colors.primaryDark} />
-            <Text style={styles.sectionTitle}>Acerca de</Text>
+        {/* 3. Apariencia */}
+        <SettingsSectionCard
+          title="Apariencia"
+          subtitle={`Tema: ${currentThemeLabel}`}
+          icon="contrast-outline"
+          expanded={openSection === 'appearance'}
+          onToggle={() => toggleSection('appearance')}
+        >
+          <Text style={styles.description}>
+            Elige el tema visual de la aplicación o sigue automáticamente la configuración de tu dispositivo.
+          </Text>
+          <View style={styles.modeRow}>
+            {THEME_OPTIONS.map((opt) => {
+              const active = themePreference === opt.key;
+              return (
+                <TouchableOpacity
+                  key={opt.key}
+                  style={[styles.modeBtn, active && styles.modeBtnActive]}
+                  onPress={() => setThemePreference(opt.key)}
+                  activeOpacity={0.75}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    <AppIcon
+                      name={opt.icon}
+                      size="xs"
+                      color={active ? colors.white : colors.textSecondary}
+                    />
+                    <Text style={[styles.modeBtnText, active && styles.modeBtnTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
           </View>
+        </SettingsSectionCard>
+
+        {/* 4. Información */}
+        <SettingsSectionCard
+          title="Información"
+          subtitle={`SonIA · Versión ${appVersion}`}
+          icon="information-circle-outline"
+          expanded={openSection === 'about'}
+          onToggle={() => toggleSection('about')}
+        >
           <Text style={styles.description}>
             SonIA es tu asistente de cocina libre y gratuito para gestionar
             recetas, escalar porciones y recibir sugerencias según los
             ingredientes que tienes en casa. Código abierto bajo licencia MIT.
           </Text>
-          <Text style={styles.version}>
-            Versión {Constants.expoConfig?.version ?? '1.0.0'}
-          </Text>
+          <Text style={styles.version}>Versión {appVersion}</Text>
           <View style={styles.aboutLinks}>
             <TouchableOpacity
               style={styles.aboutLink}
@@ -489,6 +541,14 @@ export default function SettingsScreen() {
               activeOpacity={0.7}
             >
               <Text style={styles.aboutLinkText}>Política de Privacidad</Text>
+              <AppIcon name="chevron-forward" size="sm" color={colors.textSecondary} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.aboutLink}
+              onPress={() => router.push('/legal/terminos')}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.aboutLinkText}>Términos y Condiciones</Text>
               <AppIcon name="chevron-forward" size="sm" color={colors.textSecondary} />
             </TouchableOpacity>
             <TouchableOpacity
@@ -502,12 +562,17 @@ export default function SettingsScreen() {
               <AppIcon name="chevron-forward" size="sm" color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
-        </View>
+        </SettingsSectionCard>
       </ScrollView>
 
       <AuthModal
         visible={authModalVisible}
         onClose={() => setAuthModalVisible(false)}
+      />
+
+      <AccountEditModal
+        visible={accountEditVisible}
+        onClose={() => setAccountEditVisible(false)}
       />
 
       <UpgradeModal
@@ -523,6 +588,41 @@ export default function SettingsScreen() {
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  subGroupTitle: {
+    fontSize: fontSize.sm,
+    fontFamily: fonts.heading,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  subDivider: {
+    height: 1,
+    backgroundColor: colors.borderSoft,
+    marginVertical: spacing.md,
+  },
+  trialProgressWrap: {
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm + 2,
+  },
+  trialProgressLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  trialProgressTitle: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  trialProgressCount: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    color: colors.primaryDark,
+    fontWeight: '700',
+  },
   accountCard: {
     backgroundColor: colors.surfaceAlt,
     borderRadius: borderRadius.md,
