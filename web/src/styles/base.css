@@ -463,6 +463,52 @@ html:not(.js) [data-theme-toggle] {
   color: var(--color-muted);
 }
 
+.footer-credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.footer-credit-sep {
+  opacity: 0.5;
+}
+
+.footer-product-of {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.footer-bazaes-link {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.88;
+  transition: opacity var(--dur-micro) var(--ease-out);
+}
+
+.footer-bazaes-link:hover {
+  opacity: 1;
+}
+
+.footer-bazaes-logo {
+  height: 22px;
+  width: auto;
+  display: block;
+}
+
+.footer-bazaes-logo--light {
+  display: none;
+}
+
+[data-theme="light"] .footer-bazaes-logo--dark {
+  display: none;
+}
+
+[data-theme="light"] .footer-bazaes-logo--light {
+  display: block;
+}
+
 .footer-links {
   display: flex;
   flex-wrap: wrap;

@@ -107,7 +107,39 @@ const anchorPrefix = isHome ? '' : '/';
       )}
 
       <div class="footer-meta">
-        <span>© 2026 SonIA, Nicolás Bazaes</span>
+        <div class="footer-credit">
+          <span>© 2026 SonIA</span>
+          <span class="footer-credit-sep" aria-hidden="true">·</span>
+          <span class="footer-product-of">
+            Producto de
+            <a
+              class="footer-bazaes-link"
+              href="https://bazaes.cl"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Bazaes Soluciones"
+            >
+              <img
+                class="footer-bazaes-logo footer-bazaes-logo--dark"
+                src="/brand/logo-bazaes-white.png"
+                alt="Bazaes Soluciones"
+                width="2431"
+                height="1004"
+                loading="lazy"
+                decoding="async"
+              />
+              <img
+                class="footer-bazaes-logo footer-bazaes-logo--light"
+                src="/brand/logo-bazaes.png"
+                alt="Bazaes Soluciones"
+                width="2431"
+                height="1004"
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+          </span>
+        </div>
         <div class="footer-links">
           {!isHome && <a href="/">Inicio</a>}
           {currentPath !== '/privacidad/' && <a href="/privacidad/">Privacidad</a>}
