@@ -3,6 +3,9 @@
   "name": "sonia-proxy",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-23",
+  "assets": {
+    "directory": "../web/dist"
+  },
   "observability": {
     "enabled": true,
     "traces": {

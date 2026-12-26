@@ -10,6 +10,10 @@ import type { Env } from './types';
 
 const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const SERPER_SEARCH_URL = 'https://google.serper.dev/search';
+const GITHUB_LATEST_RELEASE_URL = 'https://api.github.com/repos/nbazaes/asistente-cocina/releases/latest';
+const GITHUB_RELEASES_FALLBACK_URL = 'https://github.com/nbazaes/asistente-cocina/releases/latest';
+const LATEST_APK_CACHE_KEY = 'latest_apk_release_url';
+const LATEST_APK_CACHE_TTL_SECONDS = 600;
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024; // 2 MB max payload
 const MAX_MESSAGES = 24;
@@ -227,6 +231,52 @@ async function handleSearch(
   return jsonResponse({ results }, 200);
 }
 
+async function handleLatestApkDownload(env: Env): Promise<Response> {
+  try {
+    const cachedUrl = await env.QUOTA_KV.get(LATEST_APK_CACHE_KEY);
+    if (cachedUrl && cachedUrl.startsWith('https://')) {
+      return Response.redirect(cachedUrl, 302);
+    }
+  } catch {
+    // Fall through to live GitHub lookup
+  }
+
+  try {
+    const res = await fetch(GITHUB_LATEST_RELEASE_URL, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'SonIA-Proxy',
+      },
+    });
+    if (res.ok) {
+      const release = (await res.json()) as {
+        assets?: Array<{ name?: string; browser_download_url?: string }>;
+      };
+      const apk = release.assets?.find(
+        (asset) =>
+          typeof asset.name === 'string' &&
+          asset.name.endsWith('.apk') &&
+          typeof asset.browser_download_url === 'string' &&
+          asset.browser_download_url.startsWith('https://'),
+      );
+      if (apk?.browser_download_url) {
+        try {
+          await env.QUOTA_KV.put(LATEST_APK_CACHE_KEY, apk.browser_download_url, {
+            expirationTtl: LATEST_APK_CACHE_TTL_SECONDS,
+          });
+        } catch {
+          // Non-fatal cache write failure
+        }
+        return Response.redirect(apk.browser_download_url, 302);
+      }
+    }
+  } catch {
+    // Fall through to GitHub releases page
+  }
+
+  return Response.redirect(GITHUB_RELEASES_FALLBACK_URL, 302);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') {
@@ -235,6 +285,9 @@ export default {
 
     const url = new URL(request.url);
     if (request.method === 'GET') {
+      if (url.pathname === '/descargar' || url.pathname === '/download') {
+        return handleLatestApkDownload(env);
+      }
       if (url.pathname === '/' || url.pathname === '') {
         return renderHomePage();
       }
