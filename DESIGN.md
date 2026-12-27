@@ -53,3 +53,5 @@ Todas las primitivas usan `Animated` nativo (`useNativeDriver: true` donde aplic
 2. **`FadeSlideIn`**: entrada suave *ease-out* (`translateY: 12 → 0`, `opacity: 0 → 1`) con escalonamiento controlado en Dashboard, Detalle de receta y pasos del Onboarding.
 3. **`AnimatedProgressBar`**: barra de progreso animada para el porcentaje de coincidencia con la despensa (`recipes.tsx`, `RecipeCard.tsx`) y el progreso vivo en cocina (`app/recipe/[id].tsx`).
 4. **Indicador de pestaña (`app/(tabs)/_layout.tsx`)**: transición *spring* de escala en la píldora verde salvia al cambiar de pestaña.
+5. **Avatar animado y Splash (`AnimatedSoniaAvatar.tsx` + `AnimatedSplashOverlay.tsx`)**: geometría vectorial oficial (`react-native-svg`) en 3 capas `Animated.View` con `useNativeDriver: true` (flotación de cabeza, balanceo del moño y parpadeo de ojos). Se usa en el relevo desde `expo-splash-screen` (sin texto, alineado 1:1 con `assets/splash-icon.png` en claro `#F6F2E9` y oscuro `#131814`) y en el hero de `app/onboarding.tsx` vía `<SoniaAvatar animated />`.
+

@@ -5,6 +5,7 @@
   },
   "build": {
     "production": {
+      "channel": "production",
       "android": {
         "buildType": "apk",
         "distribution": "store"
@@ -16,6 +17,7 @@
       }
     },
     "preview": {
+      "channel": "preview",
       "android": {
         "buildType": "apk"
       },

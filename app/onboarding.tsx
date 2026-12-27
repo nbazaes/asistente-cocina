@@ -195,7 +195,7 @@ export default function OnboardingScreen() {
           <FadeSlideIn key="step-1" style={styles.stepContainer}>
             <View style={styles.hero}>
               <View style={{ marginBottom: spacing.md }}>
-                <SoniaAvatar size={72} withBadge badgeBackground="#F6F2E9" />
+                <SoniaAvatar size={72} withBadge badgeBackground="#F6F2E9" animated />
               </View>
               <Text style={styles.heroTitle}>SonIA</Text>
               <Text style={styles.heroSubtitle}>

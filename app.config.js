@@ -19,10 +19,20 @@ function getVersionCode() {
   return parseInt(count, 10) || 1;
 }
 
+const EAS_PROJECT_ID = "6ffb4f1c-a91f-42d0-bf8d-0dd01543ea12";
+
 const config = {
   name: "SonIA",
   slug: "asistente-cocina",
   version: getVersion(),
+  runtimeVersion: {
+    policy: "appVersion",
+  },
+  updates: {
+    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+    checkAutomatically: "ON_LOAD",
+    fallbackToCacheTimeout: 0,
+  },
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
@@ -32,6 +42,8 @@ const config = {
   android: {
     package: "com.nbazaes.asistentecocina",
     versionCode: getVersionCode(),
+    // TODO(play-store): Remove REQUEST_INSTALL_PACKAGES and in-app APK installer before publishing to Google Play
+    permissions: ["android.permission.REQUEST_INSTALL_PACKAGES"],
     adaptiveIcon: {
       backgroundColor: "#F6F2E9",
       foregroundImage: "./assets/android-icon-foreground.png",
@@ -48,6 +60,19 @@ const config = {
   },
   plugins: [
     "expo-router",
+    [
+      "expo-splash-screen",
+      {
+        backgroundColor: "#F6F2E9",
+        image: "./assets/splash-icon.png",
+        imageWidth: 200,
+        resizeMode: "contain",
+        dark: {
+          backgroundColor: "#131814",
+          image: "./assets/splash-icon.png",
+        },
+      },
+    ],
     "expo-sqlite",
     "expo-image-picker",
     "expo-secure-store",
@@ -67,7 +92,7 @@ const config = {
     managedAiProxyUrl: process.env.EXPO_PUBLIC_MANAGED_AI_PROXY_URL || "",
     managedSearchProxyUrl: process.env.EXPO_PUBLIC_MANAGED_SEARCH_PROXY_URL || "",
     eas: {
-      projectId: "6ffb4f1c-a91f-42d0-bf8d-0dd01543ea12",
+      projectId: EAS_PROJECT_ID,
     },
   },
   owner: "nbazaes",

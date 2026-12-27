@@ -55,6 +55,8 @@ interface SettingsState {
   subscriptionStatus: EntitlementStatus;
   themePreference: ThemePreference;
   hasAcceptedTerms: boolean;
+  dismissedUpdateVersion: string | null;
+  lastUpdateCheckAt: number | null;
   setApiKey: (key: string) => void;
   clearApiKey: () => void;
   setProviderId: (id: string) => void;
@@ -64,6 +66,8 @@ interface SettingsState {
   setSearchMode: (mode: SearchMode) => void;
   setThemePreference: (pref: ThemePreference) => void;
   acceptTerms: () => void;
+  dismissUpdateVersion: (version: string) => void;
+  setLastUpdateCheckAt: (timestamp: number) => void;
   resetFreeSearchIfNewWeek: () => void;
   completeOnboarding: (choice: OnboardingChoice) => void;
   resetOnboarding: () => void;
@@ -145,6 +149,8 @@ export const useSettingsStore = create<SettingsState>()(
         subscriptionStatus: 'none',
         themePreference: 'system',
         hasAcceptedTerms: false,
+        dismissedUpdateVersion: null,
+        lastUpdateCheckAt: null,
 
         setApiKey: (key: string) => {
           const trimmed = key.trim();
@@ -317,6 +323,14 @@ export const useSettingsStore = create<SettingsState>()(
           }
           return computed;
         },
+
+        dismissUpdateVersion: (version: string) => {
+          set({ dismissedUpdateVersion: version });
+        },
+
+        setLastUpdateCheckAt: (timestamp: number) => {
+          set({ lastUpdateCheckAt: timestamp });
+        },
       };
     },
     {
@@ -372,6 +386,8 @@ export const useSettingsStore = create<SettingsState>()(
         subscriptionStatus: state.subscriptionStatus,
         themePreference: state.themePreference,
         hasAcceptedTerms: state.hasAcceptedTerms,
+        dismissedUpdateVersion: state.dismissedUpdateVersion,
+        lastUpdateCheckAt: state.lastUpdateCheckAt,
       }),
     },
   ),

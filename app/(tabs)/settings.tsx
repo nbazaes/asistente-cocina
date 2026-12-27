@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   ScrollView,
@@ -14,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSettingsStore, type ThemePreference } from '../../src/stores/useSettingsStore';
 import { MANAGED_SEARCH_WEEKLY_LIMIT, TRIAL_DURATION_DAYS } from '../../src/config/managedTier';
 import { computeEntitlementStatus } from '../../src/services/billing/SubscriptionService';
+import { checkForAppUpdate } from '../../src/services/UpdateCheckService';
 import { Ionicons } from '@expo/vector-icons';
 import { AppIcon, type AppIconName } from '../../src/components/common/AppIcon';
 import { SoniaAvatar } from '../../src/components/common/SoniaAvatar';
@@ -39,6 +41,7 @@ import { UpgradeModal } from '../../src/components/billing/UpgradeModal';
 import { useRepositories } from '../../src/data/repositories/RepositoryProvider';
 import { useRecipeStore } from '../../src/stores/useRecipeStore';
 import { showAlert } from '../../src/stores/useAlertStore';
+import { useUpdateStore } from '../../src/stores/useUpdateStore';
 
 type Mode = 'managed' | 'byok';
 
@@ -184,6 +187,37 @@ export default function SettingsScreen() {
       ? `SonIA gestionada · Búsqueda ${searchMode === 'managed' ? 'incluida' : 'Serper'}`
       : `Modo BYOK · Búsqueda ${searchMode === 'managed' ? 'incluida' : 'Serper'}`;
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+  const [checkingUpdate, setCheckingUpdate] = React.useState(false);
+
+  const handleCheckForUpdates = async () => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    try {
+      const update = await checkForAppUpdate(appVersion, { silent: false });
+      useSettingsStore.getState().setLastUpdateCheckAt(Date.now());
+      if (update) {
+        useUpdateStore.getState().showUpdate(update);
+      } else {
+        showAlert(
+          'SonIA está al día',
+          `Ya tienes la última versión disponible (${appVersion}).`,
+          undefined,
+          'checkmark-circle-outline',
+        );
+      }
+    } catch (err) {
+      showAlert(
+        'No pudimos revisar actualizaciones',
+        err instanceof Error
+          ? err.message
+          : 'Verifica tu conexión e inténtalo de nuevo.',
+        undefined,
+        'cloud-outline',
+      );
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -535,6 +569,21 @@ export default function SettingsScreen() {
           </Text>
           <Text style={styles.version}>Versión {appVersion}</Text>
           <View style={styles.aboutLinks}>
+            <TouchableOpacity
+              style={styles.aboutLink}
+              onPress={handleCheckForUpdates}
+              disabled={checkingUpdate}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.aboutLinkText}>
+                {checkingUpdate ? 'Buscando actualizaciones...' : 'Buscar actualizaciones'}
+              </Text>
+              {checkingUpdate ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <AppIcon name="refresh-outline" size="sm" color={colors.primaryDark} />
+              )}
+            </TouchableOpacity>
             <TouchableOpacity
               style={styles.aboutLink}
               onPress={() => router.push('/legal/politica-privacidad')}

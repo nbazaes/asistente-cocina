@@ -50,3 +50,8 @@ Combina un recetario y despensa 100% offline-first sobre SQLite con un Chef IA m
 2. **Offline-first sin fricción**: la app responde al instante desde SQLite; la nube y la IA enriquecen sin bloquear.
 3. **Consistencia táctil y visual**: iconos de una sola familia coherente y transiciones/animaciones que comuniquen estado y continuidad, nunca adorno gratuito.
 4. **Honestidad de configuración**: elegir entre prueba de 7 días preconfigurada o BYOK es transparente y reversible en cualquier momento.
+
+## Roadmap Pre-Play Store
+
+- **Retirar auto-actualizador directo de APK antes de publicar en Google Play**: mientras SonIA se distribuye por fuera de la tienda (beta Android), la app descarga nuevas versiones y abre el instalador del sistema usando `expo-file-system`, `expo-intent-launcher` y el permiso `android.permission.REQUEST_INSTALL_PACKAGES`. Antes del lanzamiento en Google Play Store, eliminar ese permiso y el flujo de descarga/instalación directa de APK (ver checklist detallado en `AGENTS.md`); mantener `expo-updates` para parches rápidos JS.
+

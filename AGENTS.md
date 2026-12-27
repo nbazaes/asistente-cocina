@@ -52,3 +52,11 @@
 
 ## Skills
 This repo has auto-installed skills (tracked in `skills-lock.json`). Relevant skills for this project include: `building-native-ui`, `expo-deployment`, `drizzle`, `react-best-practices`. Load them when relevant.
+
+## Pre-Play Store Release Reminder
+Before publishing SonIA to **Google Play Store**, remove the direct in-app Android APK self-updater (Google Play forbids `REQUEST_INSTALL_PACKAGES` for self-updating apps and handles native updates through Play Store; `expo-updates` OTA for JS updates can remain):
+- Remove `"android.permission.REQUEST_INSTALL_PACKAGES"` from `android.permissions` in `app.config.js`.
+- Remove `src/services/UpdateInstallerService.ts`, `src/services/UpdateCheckService.ts`, `src/stores/useUpdateStore.ts`, `src/components/common/UpdateAvailableModal.tsx`, and `__tests__/updateCheckService.test.mjs` (or switch the dialog CTA to open the Google Play listing instead of downloading an APK).
+- Remove the Android GitHub Releases check effect and `<UpdateAvailableModal />` from `app/_layout.tsx`, and the "Buscar actualizaciones" check in `app/(tabs)/settings.tsx`.
+- Uninstall `expo-intent-launcher` (and `expo-file-system` if no other feature uses it).
+
