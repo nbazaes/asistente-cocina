@@ -247,6 +247,13 @@ export class LocalRecipeRepository implements IRecipeRepository {
     await this.enqueueSync(id, 'DELETE', JSON.stringify({ id }));
   }
 
+  async updateShareCode(id: string, shareCode: string): Promise<void> {
+    await db
+      .update(recipes)
+      .set({ shareCode })
+      .where(eq(recipes.id, id));
+  }
+
   async getByType(type: string): Promise<Recipe[]> {
     const rows = await db
       .select()

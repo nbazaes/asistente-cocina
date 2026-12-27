@@ -29,7 +29,8 @@ interface RecipeState {
   shareRecipe: (
     recipe: RecipeWithDetails,
     authorName?: string,
-    clerkToken?: string | null
+    clerkToken?: string | null,
+    repo?: ReturnType<typeof useRepositories>['recipeRepository']
   ) => Promise<ShareResult>;
   importRecipe: (
     repo: ReturnType<typeof useRepositories>['recipeRepository'],
@@ -121,8 +122,21 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     }
   },
 
-  shareRecipe: async (recipe, authorName, clerkToken) => {
-    return CloudSyncService.prepareShareRecipe(recipe, authorName, clerkToken);
+  shareRecipe: async (recipe, authorName, clerkToken, repo) => {
+    const result = await CloudSyncService.prepareShareRecipe(recipe, authorName, clerkToken);
+    if (repo && result.shareCode && result.shareCode !== recipe.shareCode) {
+      try {
+        await repo.updateShareCode(recipe.id, result.shareCode);
+        set((state) => ({
+          recipes: state.recipes.map((r) =>
+            r.id === recipe.id ? { ...r, shareCode: result.shareCode } : r
+          ),
+        }));
+      } catch (e) {
+        console.warn('Could not persist shareCode locally:', e);
+      }
+    }
+    return result;
   },
 
   importRecipe: async (repo, codeOrData, currentUserId, clerkToken) => {

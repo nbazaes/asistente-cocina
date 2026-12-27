@@ -1,109 +1,42 @@
 import type { RecipeWithDetails, SharedRecipePayload } from '../../data/models';
 import type { IRecipeRepository } from '../../data/repositories/interfaces/IRecipeRepository';
 import { getSupabaseClient, isCloudConfigured } from '../cloud/cloudClient';
+import {
+  buildShareMessage,
+  decodeRecipePayload,
+  encodeRecipePayload,
+  extractShareCode,
+  generateShareCode,
+  isValidShareCode,
+} from './recipeShareCodec';
 
 export interface ShareResult {
   shareCode: string;
   shareText: string;
   payloadString: string;
+  cloudSynced: boolean;
 }
 
 export class CloudSyncService {
   /**
-   * Generates a 6-character alphanumeric share code (e.g., COCINA-8F2A)
+   * Generates a 6-character alphanumeric share code (e.g., 927F4A)
    */
   static generateShareCode(): string {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code = '';
-    for (let i = 0; i < 4; i++) {
-      code += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return `COCINA-${code}`;
+    return generateShareCode();
   }
 
   /**
-   * Encodes a recipe into a compressed shareable string representation
+   * Encodes a recipe into a shareable string representation
    */
   static encodeRecipePayload(recipe: RecipeWithDetails, shareCode: string, authorName?: string): string {
-    const payload: SharedRecipePayload = {
-      shareCode,
-      sharedAt: new Date().toISOString(),
-      authorName: authorName || 'Chef Asistente',
-      recipe: {
-        name: recipe.name,
-        description: recipe.description,
-        imageUri: recipe.imageUri,
-        baseServings: recipe.baseServings,
-        prepTime: recipe.prepTime,
-        cookTime: recipe.cookTime,
-        difficulty: recipe.difficulty,
-        type: recipe.type,
-        tags: recipe.tags,
-        createdAt: recipe.createdAt,
-        updatedAt: recipe.updatedAt,
-      },
-      ingredients: recipe.ingredients.map((ing) => ({
-        name: ing.name,
-        quantity: ing.quantity,
-        unit: ing.unit,
-        optional: ing.optional,
-        group: ing.group,
-        scalable: ing.scalable,
-      })),
-      steps: recipe.steps.map((step) => ({
-        order: step.order,
-        description: step.description,
-        durationMinutes: step.durationMinutes,
-        isTimeDependent: step.isTimeDependent,
-      })),
-    };
-
-    const json = JSON.stringify(payload);
-    let encoded = '';
-    try {
-      if (typeof btoa !== 'undefined') {
-        encoded = btoa(encodeURIComponent(json));
-      } else {
-        encoded = encodeURIComponent(json);
-      }
-    } catch {
-      encoded = encodeURIComponent(json);
-    }
-
-    return `RECIPE:${encoded}`;
+    return encodeRecipePayload(recipe, shareCode, authorName);
   }
 
   /**
-   * Decodes a recipe from a share code or encoded string
+   * Decodes a recipe from a share code, encoded string, or full shared message
    */
   static decodeRecipePayload(rawInput: string): SharedRecipePayload | null {
-    const trimmed = rawInput.trim();
-
-    try {
-      if (trimmed.startsWith('RECIPE:')) {
-        const rawData = trimmed.replace('RECIPE:', '');
-        let json = '';
-        try {
-          if (typeof atob !== 'undefined') {
-            json = decodeURIComponent(atob(rawData));
-          } else {
-            json = decodeURIComponent(rawData);
-          }
-        } catch {
-          json = decodeURIComponent(rawData);
-        }
-        return JSON.parse(json) as SharedRecipePayload;
-      }
-
-      // If it is raw JSON
-      if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
-        return JSON.parse(trimmed) as SharedRecipePayload;
-      }
-    } catch (e) {
-      console.warn('Error parsing shared recipe payload:', e);
-    }
-
-    return null;
+    return decodeRecipePayload(rawInput);
   }
 
   /**
@@ -114,37 +47,56 @@ export class CloudSyncService {
     authorName?: string,
     clerkToken?: string | null
   ): Promise<ShareResult> {
-    const shareCode = recipe.shareCode || this.generateShareCode();
+    const shareCode = isValidShareCode(recipe.shareCode)
+      ? recipe.shareCode.trim().toUpperCase()
+      : this.generateShareCode();
     const payloadString = this.encodeRecipePayload(recipe, shareCode, authorName);
 
-    // If Cloud is configured, attempt to save to cloud as well
+    let cloudSynced = false;
+
+    // If Cloud is configured, attempt to save to cloud so the 6-char code works remotely
     if (isCloudConfigured()) {
       try {
         const client = getSupabaseClient(clerkToken);
         if (client) {
-          await client.from('shared_recipes').upsert({
-            share_code: shareCode,
-            recipe_name: recipe.name,
-            payload: payloadString,
-            created_at: new Date().toISOString(),
-          }, { onConflict: 'share_code' });
+          const { error } = await client.from('shared_recipes').upsert(
+            {
+              share_code: shareCode,
+              recipe_name: recipe.name,
+              payload: payloadString,
+              created_at: new Date().toISOString(),
+            },
+            { onConflict: 'share_code' }
+          );
+
+          if (error) {
+            console.warn('Could not upload share code to cloud backend:', error);
+          } else {
+            cloudSynced = true;
+          }
         }
       } catch (err) {
         console.warn('Could not upload share code to cloud backend:', err);
       }
     }
 
-    const shareText = `🧑‍🍳 ¡Te comparto la receta de "${recipe.name}" en Asistente de Cocina!\n\nCódigo de importación: ${shareCode}\n\nO importa directamente pegando este código en tu app: ${payloadString}`;
+    const shareText = buildShareMessage({
+      recipeName: recipe.name,
+      shareCode,
+      payloadString,
+      cloudSynced,
+    });
 
     return {
       shareCode,
       shareText,
       payloadString,
+      cloudSynced,
     };
   }
 
   /**
-   * Imports a shared recipe by its code or encoded string into local SQLite
+   * Imports a shared recipe by its 6-character code, encoded string, or full shared message into local SQLite
    */
   static async importRecipe(
     codeOrData: string,
@@ -155,24 +107,48 @@ export class CloudSyncService {
     const trimmed = codeOrData.trim();
     let payload = this.decodeRecipePayload(trimmed);
 
-    // If payload is not direct encoded string, try fetching from Cloud by code
-    if (!payload && isCloudConfigured()) {
-      const client = getSupabaseClient(clerkToken);
-      if (client) {
+    // If payload is not embedded in the pasted text, try fetching from Cloud by short code
+    if (!payload) {
+      const shortCode = extractShareCode(trimmed);
+      if (shortCode) {
+        if (!isCloudConfigured()) {
+          throw new Error(
+            'Los códigos cortos de 6 caracteres requieren sincronización en la nube. Pide que te envíen el mensaje completo para importarlo.'
+          );
+        }
+
+        const client = getSupabaseClient(clerkToken);
+        if (!client) {
+          throw new Error('No se pudo conectar con la nube para buscar ese código.');
+        }
+
         const { data, error } = await client
           .from('shared_recipes')
           .select('payload')
-          .eq('share_code', trimmed.toUpperCase())
-          .single();
+          .eq('share_code', shortCode)
+          .maybeSingle();
 
-        if (!error && data?.payload) {
+        if (error) {
+          console.warn('Error fetching shared recipe by code:', error);
+          throw new Error(
+            `No se pudo consultar el código "${shortCode}". Revisa tu conexión o pega el mensaje completo.`
+          );
+        }
+
+        if (data?.payload) {
           payload = this.decodeRecipePayload(data.payload);
+        } else {
+          throw new Error(
+            `No se encontró ninguna receta con el código "${shortCode}". Verifica que esté bien escrito o pega el mensaje completo.`
+          );
         }
       }
     }
 
     if (!payload || !payload.recipe) {
-      throw new Error('No se pudo encontrar o decodificar la receta con el código proporcionado.');
+      throw new Error(
+        'No se pudo reconocer la receta. Introduce un código de 6 caracteres válido o pega el mensaje completo compartido.'
+      );
     }
 
     // Save as a new local recipe
@@ -180,7 +156,7 @@ export class CloudSyncService {
       {
         ...payload.recipe,
         userId: currentUserId ?? null,
-        shareCode: payload.shareCode,
+        shareCode: isValidShareCode(payload.shareCode) ? payload.shareCode.trim().toUpperCase() : null,
       },
       payload.ingredients,
       payload.steps

@@ -409,6 +409,9 @@ export default function RecipeDetailScreen() {
         visible={shareModalVisible}
         recipe={recipe}
         onClose={() => setShareModalVisible(false)}
+        onShareCodeUpdated={(shareCode) =>
+          setRecipe((prev) => (prev ? { ...prev, shareCode } : prev))
+        }
       />
     </View>
   );

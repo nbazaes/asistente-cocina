@@ -107,7 +107,7 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
             <Ionicons name="cloud-download-outline" size={20} color={colors.primaryDark} style={{ marginBottom: spacing.xs }} />
             <Text style={styles.title}>Importar Receta</Text>
             <Text style={styles.subtitle}>
-              Introduce el código de 6 caracteres o el texto compartido
+              Introduce el código de 6 caracteres o pega el mensaje completo compartido
             </Text>
           </View>
 
@@ -118,18 +118,20 @@ export function DirectImportModal({ visible, onClose, onImportSuccess }: DirectI
           )}
 
           <View style={styles.form}>
-            <Text style={styles.label}>Código o Texto de Receta</Text>
+            <Text style={styles.label}>Código o Mensaje Compartido</Text>
             <TextInput
               style={styles.input}
-              placeholder="Ej. COCINA-8A2F o pega el código"
+              placeholder="Ej. 927F4A o pega el mensaje completo"
               placeholderTextColor={colors.textLight}
               value={inputCode}
               onChangeText={(text) => {
                 setInputCode(text);
                 setErrorMessage(null);
               }}
-              autoCapitalize="characters"
+              autoCapitalize="none"
               autoCorrect={false}
+              multiline
+              textAlignVertical="top"
             />
 
             <TouchableOpacity style={styles.pasteBtn} onPress={handlePasteClipboard} activeOpacity={0.7}>
@@ -244,6 +246,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 4,
+    minHeight: 76,
+    maxHeight: 140,
     fontSize: fontSize.md,
     fontFamily: fonts.body,
     color: colors.text,
