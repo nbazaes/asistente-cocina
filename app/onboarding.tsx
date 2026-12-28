@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -8,13 +8,17 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Animated,
+  Easing,
+  LayoutAnimation,
+  UIManager,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { AppIcon } from '../src/components/common/AppIcon';
+import { AppIcon, type AppIconName } from '../src/components/common/AppIcon';
 import { SoniaAvatar } from '../src/components/common/SoniaAvatar';
-import { FadeSlideIn, PressableScale } from '../src/components/motion';
+import { FadeSlideIn, PressableScale, useReducedMotion } from '../src/components/motion';
 import { useAuth } from '@clerk/expo';
 import { useSettingsStore, type OnboardingChoice } from '../src/stores/useSettingsStore';
 import { AuthModal } from '../src/components/auth/AuthModal';
@@ -33,28 +37,98 @@ import {
   fonts,
 } from '../src/theme';
 
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
 type Step = 1 | 2 | 3;
 
-const VALUE_POINTS = [
+interface ValuePoint {
+  icon: AppIconName;
+  title: string;
+  description: string;
+}
+
+const VALUE_POINTS: ValuePoint[] = [
   {
-    icon: 'restaurant-outline' as const,
-    title: 'Recetario y despensa inteligente',
+    icon: 'restaurant-outline',
+    title: 'Recetas y despensa',
     description:
-      'Organiza tus recetas, escala porciones al instante y descubre qué cocinar con lo que tienes en casa.',
+      'Organiza tus recetas, ajusta porciones y usa los ingredientes que ya tienes en casa.',
   },
   {
-    icon: 'sparkles-outline' as const,
-    title: 'SonIA, tu chef IA multimodal',
+    icon: 'sparkles-outline',
+    title: 'Pregúntale a SonIA',
     description:
-      'Resuelve dudas con contexto de tu receta, busca recetas probadas e importa desde enlaces o fotografías.',
+      'Sácale foto a una receta, pega un enlace o pregúntale qué cocinar hoy.',
   },
   {
-    icon: 'cloud-done-outline' as const,
-    title: 'Offline-first y sincronizado',
+    icon: 'cloud-done-outline',
+    title: 'Respalda y comparte',
     description:
-      'Funciona sin conexión en tu cocina y respalda tus recetas en la nube cuando quieras compartirlas.',
+      'Guarda tus recetas en la nube para no perderlas y compártelas fácilmente con quien quieras.',
   },
 ];
+
+function ValueAccordionCard({
+  point,
+  expanded,
+  onPress,
+}: {
+  point: ValuePoint;
+  expanded: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const reducedMotion = useReducedMotion();
+  const rotateAnim = useRef(new Animated.Value(expanded ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reducedMotion) {
+      rotateAnim.setValue(expanded ? 1 : 0);
+      return;
+    }
+    Animated.timing(rotateAnim, {
+      toValue: expanded ? 1 : 0,
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [expanded, reducedMotion, rotateAnim]);
+
+  const chevronRotate = rotateAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '180deg'],
+  });
+
+  return (
+    <TouchableOpacity
+      style={[styles.valueCard, expanded && styles.valueCardExpanded]}
+      onPress={onPress}
+      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      accessibilityLabel={point.title}
+    >
+      <View style={styles.valueCardHeader}>
+        <View style={styles.valueIconCircle}>
+          <AppIcon name={point.icon} size="md" color={colors.primaryDark} />
+        </View>
+        <Text style={styles.valueTitle}>{point.title}</Text>
+        <Animated.View style={{ transform: [{ rotate: chevronRotate }] }}>
+          <AppIcon name="chevron-down" size="sm" color={colors.textSecondary} />
+        </Animated.View>
+      </View>
+
+      {expanded ? (
+        <FadeSlideIn offsetY={-4} duration={200} style={styles.valueCardBody}>
+          <Text style={styles.valueDesc}>{point.description}</Text>
+        </FadeSlideIn>
+      ) : null}
+    </TouchableOpacity>
+  );
+}
 
 function formatSpanishDate(iso: string | null): string {
   if (!iso) return '';
@@ -72,6 +146,7 @@ export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const reducedMotion = useReducedMotion();
   const { isSignedIn, userId, getToken } = useAuth();
   const { completeOnboarding, activateTrial, setAiMode, setSearchMode } = useSettingsStore();
 
@@ -80,11 +155,27 @@ export default function OnboardingScreen() {
 
   const [step, setStep] = useState<Step>(initialStep);
   const [selectedChoice, setSelectedChoice] = useState<OnboardingChoice>(initialChoice);
+  const [expandedCardIndex, setExpandedCardIndex] = useState<number | null>(null);
+  const [showTrialDetails, setShowTrialDetails] = useState(false);
   const [authModalVisible, setAuthModalVisible] = useState(false);
   const [upgradeModalVisible, setUpgradeModalVisible] = useState(false);
   const [activatingTrial, setActivatingTrial] = useState(false);
   const [trialRecord, setTrialRecord] = useState<EntitlementRecord | null>(null);
   const [trialError, setTrialError] = useState<string | null>(null);
+
+  const handleToggleCard = (index: number) => {
+    if (!reducedMotion) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    }
+    setExpandedCardIndex((prev) => (prev === index ? null : index));
+  };
+
+  const handleToggleTrialDetails = () => {
+    if (!reducedMotion) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    }
+    setShowTrialDetails((prev) => !prev);
+  };
 
   useEffect(() => {
     if (params.step === '3') {
@@ -199,21 +290,18 @@ export default function OnboardingScreen() {
               </View>
               <Text style={styles.heroTitle}>SonIA</Text>
               <Text style={styles.heroSubtitle}>
-                Tu asistente de cocina: recetario de fichas, despensa inteligente e IA en un solo lugar.
+                Tu ayudante de cocina: guarda tus recetas y descubre qué cocinar con lo que tienes.
               </Text>
             </View>
 
             <View style={styles.cardsStack}>
-              {VALUE_POINTS.map((point) => (
-                <View key={point.title} style={styles.valueCard}>
-                  <View style={styles.valueIconCircle}>
-                    <AppIcon name={point.icon} size="md" color={colors.primaryDark} />
-                  </View>
-                  <View style={styles.valueTextBlock}>
-                    <Text style={styles.valueTitle}>{point.title}</Text>
-                    <Text style={styles.valueDesc}>{point.description}</Text>
-                  </View>
-                </View>
+              {VALUE_POINTS.map((point, index) => (
+                <ValueAccordionCard
+                  key={point.title}
+                  point={point}
+                  expanded={expandedCardIndex === index}
+                  onPress={() => handleToggleCard(index)}
+                />
               ))}
             </View>
 
@@ -222,7 +310,7 @@ export default function OnboardingScreen() {
               onPress={() => setStep(2)}
               accessibilityRole="button"
             >
-              <Text style={styles.primaryBtnText}>Configurar mi experiencia</Text>
+              <Text style={styles.primaryBtnText}>Empezar</Text>
               <View style={{ marginLeft: 8 }}>
                 <AppIcon name="arrow-forward" size="sm" color={colors.white} />
               </View>
@@ -233,153 +321,129 @@ export default function OnboardingScreen() {
         {step === 2 && (
           <FadeSlideIn key="step-2" style={styles.stepContainer}>
             <View style={styles.stepHeader}>
-              <Text style={styles.stepTitle}>Elige cómo empezar</Text>
+              <Text style={styles.stepTitle}>Prueba SonIA gratis</Text>
               <Text style={styles.stepSubtitle}>
-                Podrás cambiar entre el plan gestionado y tus propias claves cuando quieras.
+                Todo listo desde el primer momento, sin configurar nada.
               </Text>
             </View>
 
-            <PressableScale
-              style={[
-                styles.choiceCard,
-                selectedChoice === 'trial' && styles.choiceCardSelected,
-              ]}
-              onPress={() => setSelectedChoice('trial')}
-            >
+            <View style={[styles.choiceCard, styles.choiceCardSelected]}>
               <View style={styles.choiceHeader}>
                 <View style={styles.choiceBadge}>
                   <AppIcon name="sparkles" size="xs" color={colors.primaryDark} />
-                  <Text style={styles.choiceBadgeText}>Recomendado</Text>
-                </View>
-                <View
-                  style={[
-                    styles.radioOuter,
-                    selectedChoice === 'trial' && styles.radioOuterSelected,
-                  ]}
-                >
-                  {selectedChoice === 'trial' ? <View style={styles.radioInner} /> : null}
+                  <Text style={styles.choiceBadgeText}>{TRIAL_DURATION_DAYS} días gratis</Text>
                 </View>
               </View>
 
-              <Text style={styles.choiceTitle}>
-                Prueba todo incluido · {TRIAL_DURATION_DAYS} días gratis
-              </Text>
-              <Text style={styles.choiceSubtitle}>
-                Todo preconfigurado al instante. Al terminar los {TRIAL_DURATION_DAYS} días podrás
-                activar el Plan Pro o cambiar gratis a tus propias claves.
-              </Text>
+              <Text style={styles.choiceTitle}>Todo incluido para empezar</Text>
 
               <View style={styles.bulletList}>
                 <View style={styles.bulletRow}>
                   <AppIcon name="checkmark" size="sm" color={colors.primaryDark} />
-                  <Text style={styles.bulletText}>SonIA y búsqueda web listos sin claves</Text>
+                  <Text style={styles.bulletText}>Pregúntale a SonIA y busca recetas al instante</Text>
                 </View>
                 <View style={styles.bulletRow}>
                   <AppIcon name="checkmark" size="sm" color={colors.primaryDark} />
-                  <Text style={styles.bulletText}>Sincronización en la nube con tu cuenta gratuita</Text>
-                </View>
-              </View>
-
-              <Text style={styles.finePrint}>{TRIAL_QUOTA_FINE_PRINT}</Text>
-            </PressableScale>
-
-            <PressableScale
-              style={[
-                styles.choiceCard,
-                selectedChoice === 'byok' && styles.choiceCardSelected,
-              ]}
-              onPress={() => setSelectedChoice('byok')}
-            >
-              <View style={styles.choiceHeader}>
-                <View style={[styles.choiceBadge, styles.choiceBadgeNeutral]}>
-                  <AppIcon name="key-outline" size="xs" color={colors.textSecondary} />
-                  <Text style={[styles.choiceBadgeText, styles.choiceBadgeTextNeutral]}>
-                    Sin suscripción
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.radioOuter,
-                    selectedChoice === 'byok' && styles.radioOuterSelected,
-                  ]}
-                >
-                  {selectedChoice === 'byok' ? <View style={styles.radioInner} /> : null}
-                </View>
-              </View>
-
-              <Text style={styles.choiceTitle}>Modo BYOK · Tus propias claves</Text>
-              <Text style={styles.choiceSubtitle}>
-                Trae tu propia API key de IA (OpenAI, Gemini, Groq, DeepSeek y más) y opcionalmente
-                Serper. Funciona 100% local sin cuenta.
-              </Text>
-
-              <View style={styles.bulletList}>
-                <View style={styles.bulletRow}>
-                  <AppIcon name="checkmark" size="sm" color={colors.primaryDark} />
-                  <Text style={styles.bulletText}>8 proveedores de IA compatibles</Text>
+                  <Text style={styles.bulletText}>Guarda y respalda tus recetas en la nube</Text>
                 </View>
                 <View style={styles.bulletRow}>
                   <AppIcon name="checkmark" size="sm" color={colors.primaryDark} />
-                  <Text style={styles.bulletText}>Claves cifradas solo en tu dispositivo</Text>
+                  <Text style={styles.bulletText}>Sin cobros automáticos al terminar</Text>
                 </View>
               </View>
-            </PressableScale>
+            </View>
 
             <PressableScale
               style={styles.primaryBtn}
               onPress={() => {
+                setSelectedChoice('trial');
                 setTrialRecord(null);
                 setTrialError(null);
                 setStep(3);
               }}
+              accessibilityRole="button"
             >
               <Text style={styles.primaryBtnText}>
-                {selectedChoice === 'trial'
-                  ? `Activar prueba de ${TRIAL_DURATION_DAYS} días`
-                  : 'Configurar modo BYOK'}
+                Probar {TRIAL_DURATION_DAYS} días gratis
               </Text>
               <View style={{ marginLeft: 8 }}>
                 <AppIcon name="arrow-forward" size="sm" color={colors.white} />
               </View>
             </PressableScale>
+
+            <TouchableOpacity
+              style={styles.linkBtn}
+              onPress={() => {
+                setSelectedChoice('byok');
+                setTrialRecord(null);
+                setTrialError(null);
+                setStep(3);
+              }}
+              activeOpacity={0.7}
+              accessibilityRole="link"
+            >
+              <Text style={styles.linkBtnText}>
+                ¿Eres avanzado y usas tus propias claves de IA?
+              </Text>
+            </TouchableOpacity>
           </FadeSlideIn>
         )}
 
         {step === 3 && selectedChoice === 'trial' && (
           <View style={styles.stepContainer}>
             {!isSignedIn ? (
-              <View style={styles.activationCard}>
-                <View style={styles.activationIconCircle}>
-                  <Ionicons name="person-add-outline" size={30} color={colors.primaryDark} />
-                </View>
-                <Text style={styles.stepTitle}>Crea tu cuenta gratuita</Text>
-                <Text style={styles.activationText}>
-                  Inicia sesión o crea tu cuenta gratuita para activar tus {TRIAL_DURATION_DAYS} días
-                  de prueba preconfigurados y sincronizar tus recetas entre dispositivos.
-                </Text>
-
-                <Text style={[styles.finePrint, { textAlign: 'center', marginTop: -spacing.sm, marginBottom: spacing.md }]}>
-                  {TRIAL_QUOTA_FINE_PRINT}
-                </Text>
-
-                <TouchableOpacity
-                  style={styles.primaryBtn}
-                  onPress={() => setAuthModalVisible(true)}
-                  activeOpacity={0.85}
-                >
-                  <Text style={styles.primaryBtnText}>Iniciar sesión / Crear cuenta</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.linkBtn}
-                  onPress={() => setSelectedChoice('byok')}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.linkBtnText}>
-                    Prefiero usar mis propias claves sin cuenta (BYOK)
+              <>
+                <View style={styles.activationCard}>
+                  <View style={styles.activationIconCircle}>
+                    <Ionicons name="person-add-outline" size={30} color={colors.primaryDark} />
+                  </View>
+                  <Text style={styles.stepTitle}>Crea tu cuenta gratuita</Text>
+                  <Text style={styles.activationText}>
+                    Inicia sesión o regístrate para activar tus {TRIAL_DURATION_DAYS} días gratis y
+                    respaldar tus recetas.
                   </Text>
+
+                  <TouchableOpacity
+                    style={styles.primaryBtn}
+                    onPress={() => setAuthModalVisible(true)}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.primaryBtnText}>Iniciar sesión / Crear cuenta</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.detailsToggleBtn}
+                    onPress={handleToggleTrialDetails}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: showTrialDetails }}
+                  >
+                    <Text style={styles.detailsToggleText}>
+                      ¿Qué incluye la prueba gratuita?
+                    </Text>
+                    <AppIcon
+                      name={showTrialDetails ? 'chevron-up' : 'chevron-down'}
+                      size="xs"
+                      color={colors.textSecondary}
+                    />
+                  </TouchableOpacity>
+
+                  {showTrialDetails ? (
+                    <FadeSlideIn offsetY={-4} duration={200} style={styles.detailsBox}>
+                      <Text style={styles.detailsText}>{TRIAL_QUOTA_FINE_PRINT}</Text>
+                    </FadeSlideIn>
+                  ) : null}
+                </View>
+
+                <TouchableOpacity
+                  style={styles.privacyLinkBtn}
+                  onPress={() => router.push('/legal/politica-privacidad')}
+                  activeOpacity={0.7}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.privacyLinkText}>Política de privacidad</Text>
                 </TouchableOpacity>
-              </View>
+              </>
             ) : activatingTrial ? (
               <View style={styles.activationCard}>
                 <ActivityIndicator size="large" color={colors.primary} />
@@ -610,33 +674,44 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginBottom: spacing.xl,
   },
   valueCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
     borderWidth: 1,
     borderColor: colors.borderSoft,
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 4,
+    overflow: 'hidden',
     ...shadows.sm,
   },
+  valueCardExpanded: {
+    borderColor: colors.primaryLight,
+  },
+  valueCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   valueIconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colors.surfaceMint,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.md,
   },
-  valueTextBlock: {
-    flex: 1,
-  },
   valueTitle: {
+    flex: 1,
     fontSize: fontSize.md,
     fontFamily: fonts.heading,
     fontWeight: '700',
     color: colors.text,
-    marginBottom: 4,
+    marginRight: spacing.sm,
+  },
+  valueCardBody: {
+    marginTop: spacing.sm + 2,
+    paddingTop: spacing.sm + 2,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSoft,
   },
   valueDesc: {
     fontSize: fontSize.sm,
@@ -873,5 +948,44 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderColor: colors.borderSoft,
     padding: spacing.md,
     ...shadows.sm,
+  },
+  detailsToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: spacing.md,
+    paddingVertical: spacing.xs + 2,
+  },
+  detailsToggleText: {
+    fontSize: fontSize.xs + 1,
+    fontFamily: fonts.body,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  detailsBox: {
+    width: '100%',
+    marginTop: spacing.xs,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSoft,
+  },
+  detailsText: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    color: colors.textLight,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  privacyLinkBtn: {
+    alignItems: 'center',
+    marginTop: spacing.md,
+    paddingVertical: spacing.xs + 2,
+  },
+  privacyLinkText: {
+    fontSize: fontSize.xs,
+    fontFamily: fonts.body,
+    color: colors.textLight,
+    textDecorationLine: 'underline',
   },
 });

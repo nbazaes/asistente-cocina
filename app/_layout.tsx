@@ -109,7 +109,8 @@ function AppContent() {
 
   useEffect(() => {
     if (!ready || !rootNavigationState?.key || !useSettingsStore.persist.hasHydrated()) return;
-    const inOnboarding = segments[0] === 'onboarding' || segments[0] === 'sso-callback';
+    const inOnboarding =
+      segments[0] === 'onboarding' || segments[0] === 'sso-callback' || segments[0] === 'legal';
     if (!hasCompletedOnboarding && !inOnboarding) {
       router.replace('/onboarding');
     }
